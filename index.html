@@ -1,0 +1,2614 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>e-Porter System | ED - Google Sheets Sync</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: #eef2f7; min-height: 100vh; }
+        .login-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #8B0000 0%, #c0392b 100%);
+        }
+        .login-card {
+            background: white;
+            border-radius: 32px;
+            padding: 40px;
+            width: 420px;
+            max-width: 90%;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+        .login-card h2 { margin-bottom: 24px; color: #8B0000; }
+        .login-card select, .login-card input {
+            width: 100%;
+            padding: 14px;
+            margin: 10px 0;
+            border-radius: 16px;
+            border: 1px solid #cfdfed;
+            font-size: 14px;
+        }
+        .login-card button {
+            width: 100%;
+            padding: 14px;
+            background: #c0392b;
+            color: white;
+            border: none;
+            border-radius: 40px;
+            font-weight: 600;
+            margin-top: 16px;
+            cursor: pointer;
+        }
+        .error-msg { color: #d9534f; margin-top: 12px; font-size: 13px; }
+        .info-demo {
+            margin-top: 16px;
+            font-size: 12px;
+            color: #777;
+            background: #f5f5f5;
+            padding: 10px;
+            border-radius: 12px;
+            text-align: left;
+        }
+        .clear-cache-btn {
+            background: #6c757d;
+            margin-top: 0;
+        }
+        .clear-cache-btn:hover {
+            background: #5a6268;
+        }
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+        }
+        .button-group button {
+            margin-top: 0;
+            flex: 1;
+        }
+        .app-main { display: none; padding: 20px 24px; }
+        .navbar {
+            background: #8B0000;
+            border-radius: 24px;
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .logo h3 { color: white; font-size: 16px; }
+        .user-info { display: flex; align-items: center; gap: 16px; color: white; flex-wrap: wrap; }
+        .logout-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            padding: 8px 18px;
+            border-radius: 40px;
+            cursor: pointer;
+            color: white;
+        }
+        .sync-status {
+            background: #e8f4fd;
+            border-radius: 20px;
+            padding: 8px 16px;
+            font-size: 12px;
+            display: inline-block;
+        }
+        .sync-success { background: #d4edda; color: #155724; }
+        .sync-error { background: #f8d7da; color: #721c24; }
+        .sync-syncing { background: #fff3cd; color: #856404; }
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+        .card {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            overflow: hidden;
+        }
+        .card-header {
+            padding: 18px 24px;
+            border-bottom: 2px solid #eef2f6;
+            font-weight: 700;
+            font-size: 18px;
+        }
+        .card-header i { color: #c0392b; margin-right: 8px; }
+        .card-body { padding: 20px 24px; }
+        .form-group { margin-bottom: 16px; }
+        label { font-weight: 600; font-size: 13px; display: block; margin-bottom: 6px; }
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border-radius: 14px;
+            border: 1px solid #cfdfed;
+        }
+        .btn-primary {
+            background: #c0392b;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+        }
+        .btn-success { background: #2b7e3a; }
+        .btn-secondary { background: #6c757d; }
+        .btn-info { background: #17a2b8; }
+        .btn-warning { background: #fd7e14; }
+        .btn-danger { background: #dc3545; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; width: auto; margin: 4px; }
+        .job-item {
+            background: #f9fbfe;
+            border-radius: 18px;
+            padding: 14px;
+            margin-bottom: 12px;
+            border-left: 4px solid #c0392b;
+        }
+        .job-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+        .badge {
+            padding: 4px 12px;
+            border-radius: 40px;
+            font-size: 11px;
+            font-weight: 600;
+            display: inline-block;
+        }
+        .badge-red { background: #ffebee; color: #c0392b; }
+        .badge-yellow { background: #fff8e1; color: #f39c12; }
+        .badge-green { background: #e8f5e9; color: #2e7d32; }
+        .badge-purple { background: #f3e5f5; color: #8e24aa; }
+        .badge-blue { background: #e3f2fd; color: #1565c0; }
+        .badge-orange { background: #fff3e0; color: #e65100; }
+        .badge-pending { background: #fff0db; color: #b45f06; }
+        .badge-active { background: #e0f2fe; color: #0c6b9e; }
+        .badge-completed { background: #e0f2e6; color: #1f6e3f; }
+        .badge-priority-3 { background: #dc3545; color: white; }
+        .badge-priority-2 { background: #fd7e14; color: white; }
+        .badge-priority-1 { background: #28a745; color: white; }
+        .shift-card {
+            background: #f8f9fa;
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 16px;
+            border-left: 4px solid;
+        }
+        .shift-pagi { border-left-color: #f39c12; }
+        .shift-petang { border-left-color: #e67e22; }
+        .shift-malam { border-left-color: #2c3e50; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #eef2f6; }
+        canvas { max-height: 220px; width: 100%; }
+        .text-small { font-size: 12px; color: #666; }
+        .two-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .three-columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+        .four-columns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 20px;
+            padding: 16px;
+            text-align: center;
+        }
+        .filter-bar {
+            background: #f8f9fa;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .filter-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+        .filter-buttons button { flex: 1; min-width: 100px; }
+        .print-report {
+            background: white;
+            padding: 20px;
+            border-radius: 16px;
+            margin-top: 20px;
+        }
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        .loading-spinner {
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            text-align: center;
+        }
+        .fa-spinner { animation: spin 1s linear infinite; }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .dest-item {
+            display: inline-block;
+            background: #e8f4fd;
+            padding: 6px 12px;
+            border-radius: 20px;
+            margin: 4px;
+            font-size: 12px;
+        }
+        .remove-dest {
+            background: none;
+            border: none;
+            color: #c0392b;
+            margin-left: 8px;
+            cursor: pointer;
+        }
+        .add-dest-btn {
+            background: #eef2f7;
+            padding: 10px;
+            text-align: center;
+            border-radius: 16px;
+            cursor: pointer;
+            margin-top: 8px;
+            color: #c0392b;
+            font-weight: 600;
+        }
+        .chart-controls {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .chart-controls label {
+            margin: 0;
+            font-weight: 500;
+        }
+        .chart-controls input, .chart-controls select {
+            width: auto;
+            padding: 8px;
+            margin: 0;
+        }
+        .holiday {
+            background-color: #ff9800 !important;
+            color: white !important;
+        }
+        .saturday, .sunday {
+            color: #dc3545 !important;
+            font-weight: bold;
+        }
+        /* Modal Edit Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1001;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 24px;
+            padding: 24px;
+            width: 550px;
+            max-width: 95%;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #eef2f6;
+        }
+        .modal-header h3 { color: #8B0000; }
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+        /* History filter styles */
+        .history-filter-bar {
+            background: #f8f9fa;
+            border-radius: 16px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .history-filter-bar label {
+            margin: 0;
+            font-weight: 500;
+            font-size: 13px;
+        }
+        .history-filter-bar select {
+            width: auto;
+            padding: 8px 12px;
+            margin: 0;
+            font-size: 13px;
+        }
+        .history-filter-bar .filter-info {
+            font-size: 12px;
+            color: #666;
+        }
+        @media print {
+            body * { visibility: hidden; }
+            .print-report, .print-report * { visibility: visible; }
+            .print-report { position: absolute; top: 0; left: 0; width: 100%; margin: 0; padding: 20px; }
+            .no-print { display: none; }
+            button, .navbar, .filter-bar { display: none; }
+        }
+        @media (max-width: 900px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+            .three-columns { grid-template-columns: 1fr; }
+            .four-columns { grid-template-columns: 1fr 1fr; }
+            .app-main { padding: 12px; }
+            .two-columns { grid-template-columns: 1fr; }
+            .navbar { flex-direction: column; text-align: center; }
+            .user-info { justify-content: center; }
+            .history-filter-bar { flex-direction: column; align-items: stretch; }
+            .history-filter-bar select { width: 100%; }
+        }
+        .response-time-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 16px;
+            padding: 16px;
+            margin-top: 16px;
+        }
+        .response-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; text-align: center; }
+        .shift-performance-card {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            border-radius: 16px;
+            padding: 16px;
+            margin-top: 16px;
+        }
+        .shift-date-header {
+            font-size: 14px;
+            color: #666;
+            margin-top: 5px;
+        }
+        .history-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .btn-edit {
+            background: #17a2b8;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+        .btn-delete-history {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+    </style>
+</head>
+<body>
+<div id="loginSection" class="login-container">
+    <div class="login-card">
+        <i class="fas fa-ambulance" style="font-size: 48px; color: #c0392b;"></i>
+        <h2>e-Porter System</h2>
+        <h3 style="font-size: 14px; color: #666; margin-bottom: 16px;">Jabatan Kecemasan & Trauma</h3>
+        <select id="roleSelect">
+            <option value="admin">👑 Admin</option>
+            <option value="user">👩‍⚕️ User (Staf ED)</option>
+            <option value="porter">🛞 Porter</option>
+        </select>
+        <input type="text" id="usernameInput" placeholder="Username">
+        <input type="password" id="passwordInput" placeholder="Password">
+        <div class="button-group">
+            <button id="loginBtn">Log Masuk</button>
+            <button id="clearCacheBtn" class="clear-cache-btn"><i class="fas fa-broom"></i> Clear Cache</button>
+        </div>
+        <div id="loginError" class="error-msg"></div>
+        <div class="info-demo">
+            <strong>HOSPITAL TENGKU AMPUAN RAHIMAH : v1.3 2026</strong><br>
+            <small><i class="fas fa-info-circle"></i> Jika masalah login, klik "Clear Cache" dan login semula</small>
+        </div>
+    </div>
+</div>
+
+<div id="appMain" class="app-main">
+    <div class="navbar">
+        <div class="logo"><h3><i class="fas fa-ambulance"></i> e-Porter System | ED</h3></div>
+        <div class="user-info">
+            <span id="syncStatus" class="sync-status"><i class="fas fa-sync-alt"></i> Menyambung...</span>
+            <span id="currentUserDisplay"></span>
+            <button class="logout-btn" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Keluar</button>
+        </div>
+    </div>
+
+    <!-- Admin Panel -->
+    <div id="adminPanel" style="display:none;">
+        <div class="filter-bar">
+            <h4 style="margin-bottom: 16px;"><i class="fas fa-filter"></i> Filter Laporan Manual</h4>
+            <div class="four-columns">
+                <div class="form-group"><label>📅 Pilih Tarikh</label><input type="date" id="filterDate"></div>
+                <div class="form-group"><label>⏰ Pilih Shif</label><select id="filterShift"><option value="all">Semua Shif</option><option value="Pagi">🌅 Pagi</option><option value="Petang">☁️ Petang</option><option value="Malam">🌙 Malam</option></select></div>
+                <div class="form-group"><label>👤 Nama Porter</label><select id="filterPorter"><option value="all">Semua Porter</option></select></div>
+                <div class="form-group"><label>📋 Status</label><select id="filterStatus"><option value="all">Semua Status</option><option value="pending">⏳ Pending</option><option value="accepted">🚶 Dalam Proses</option><option value="completed">✅ Selesai</option></select></div>
+            </div>
+            <div class="filter-buttons">
+                <button id="applyFilterBtn" class="btn-primary"><i class="fas fa-search"></i> Jana Laporan</button>
+                <button id="generatePorterReportBtn" class="btn-success"><i class="fas fa-chart-bar"></i> Laporan Porter & Masa</button>
+                <button id="downloadExcelBtn" class="btn-info"><i class="fas fa-file-excel"></i> Download Excel</button>
+                <button id="printReportBtn" class="btn-secondary"><i class="fas fa-print"></i> Print Laporan</button>
+                <button id="resetFilterBtn" class="btn-warning"><i class="fas fa-undo"></i> Reset</button>
+                <button id="clearAllDataBtn" class="btn-danger"><i class="fas fa-trash-alt"></i> Clear All Data</button>
+            </div>
+        </div>
+
+        <div class="three-columns" id="quickStats">
+            <div class="stat-box" style="background: linear-gradient(135deg, #f39c12, #e67e22);">
+                <i class="fas fa-sun fa-2x"></i><h3 id="shiftPagiCount">0</h3>
+                <p>Tugasan Shift Pagi<br><small>7am - 1:59pm</small></p>
+                <div id="shiftPagiDate" class="shift-date-header"></div>
+            </div>
+            <div class="stat-box" style="background: linear-gradient(135deg, #e67e22, #d35400);">
+                <i class="fas fa-cloud-sun fa-2x"></i><h3 id="shiftPetangCount">0</h3>
+                <p>Tugasan Shift Petang<br><small>2pm - 8:59pm</small></p>
+                <div id="shiftPetangDate" class="shift-date-header"></div>
+            </div>
+            <div class="stat-box" style="background: linear-gradient(135deg, #2c3e50, #1a252f);">
+                <i class="fas fa-moon fa-2x"></i><h3 id="shiftMalamCount">0</h3>
+                <p>Tugasan Shift Malam<br><small>9pm - 6:59am</small></p>
+                <div id="shiftMalamDate" class="shift-date-header"></div>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="card"><div class="card-header"><i class="fas fa-chart-line"></i> Statistik Tugasan ED</div><div class="card-body"><canvas id="adminStatusChart" height="150"></canvas><div id="adminStats" style="margin-top: 16px; text-align:center;"></div></div></div>
+            <div class="card">
+                <div class="card-header"><i class="fas fa-chart-line"></i> Jumlah Kes Mengikut Jam (24 Jam)</div>
+                <div class="card-body">
+                    <div class="chart-controls">
+                        <label>📅 Pilih Tarikh:</label>
+                        <input type="date" id="hourlyChartDate" style="width: auto;">
+                        <button id="updateHourlyChartBtn" class="btn-sm btn-primary" style="width: auto; padding: 8px 15px;">📊 Papar</button>
+                    </div>
+                    <canvas id="hourlyJobsChart" height="150"></canvas>
+                    <div class="text-small" style="margin-top:8px; text-align:center;">Bilangan tugasan selesai mengikut jam</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><i class="fas fa-calendar-alt"></i> Line Chart - Jumlah Kes Dipesan</div>
+            <div class="card-body">
+                <div class="chart-controls">
+                    <label>📅 Dari Tarikh:</label>
+                    <input type="date" id="monthlyStartDate">
+                    <label>📅 Hingga Tarikh:</label>
+                    <input type="date" id="monthlyEndDate">
+                    <button id="updateMonthlyChartBtn" class="btn-sm btn-primary" style="width: auto; padding: 8px 15px;">📊 Papar</button>
+                    <button id="resetMonthlyChartBtn" class="btn-sm btn-secondary" style="width: auto; padding: 8px 15px;">🔄 Reset ke 30 Hari</button>
+                </div>
+                <canvas id="monthlyJobsChart" height="180"></canvas>
+                <div class="text-small" style="margin-top:8px; text-align:center;">Jumlah permohonan mengikut tarikh</div>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="card"><div class="card-header"><i class="fas fa-sun"></i> Laporan Shift Pagi</div><div class="card-body" style="max-height: 300px; overflow-y:auto;"><div id="shiftPagiReport"></div></div></div>
+            <div class="card"><div class="card-header"><i class="fas fa-cloud-sun"></i> Laporan Shift Petang</div><div class="card-body" style="max-height: 300px; overflow-y:auto;"><div id="shiftPetangReport"></div></div></div>
+            <div class="card"><div class="card-header"><i class="fas fa-moon"></i> Laporan Shift Malam</div><div class="card-body" style="max-height: 300px; overflow-y:auto;"><div id="shiftMalamReport"></div></div></div>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="card"><div class="card-header"><i class="fas fa-clock"></i> Kes Pending (Belum Selesai)</div><div class="card-body" style="max-height: 300px; overflow-y:auto;"><div id="pendingJobsReport"></div></div></div>
+            <div class="card"><div class="card-header"><i class="fas fa-trophy"></i> Prestasi Porter (Mengikut Shif)</div><div class="card-body" style="max-height: 300px; overflow-y:auto;"><div id="porterPerformanceReport"></div></div></div>
+        </div>
+
+        <div class="card" id="filteredReportCard"><div class="card-header"><i class="fas fa-file-alt"></i> Hasil Carian Laporan</div><div class="card-body"><div id="filteredReportContent" style="max-height: 400px; overflow-y:auto;"></div></div></div>
+        
+        <div class="card" id="porterReportCard" style="display:none;"><div class="card-header"><i class="fas fa-chart-line"></i> Laporan Prestasi Porter & Response Time</div><div class="card-body"><div id="porterDetailedReport"></div></div></div>
+        
+        <div class="card" id="shiftPerformanceCard" style="display:none;"><div class="card-header"><i class="fas fa-chart-bar"></i> Laporan Jumlah Completed Job Mengikut Shift</div><div class="card-body"><div id="shiftPerformanceReport"></div></div></div>
+        
+        <div class="card"><div class="card-header"><i class="fas fa-users"></i> Pengurusan Pengguna</div><div class="card-body"><div id="userList" style="max-height: 200px; overflow-y:auto; margin-bottom: 16px;"></div><div style="background: #f8f9fa; padding: 16px; border-radius: 20px;"><h4 style="margin-bottom: 12px;"><i class="fas fa-user-plus"></i> Tambah Akaun</h4><div style="display: flex; gap: 8px; flex-wrap: wrap;"><input type="text" id="newUserName" placeholder="Nama" style="flex:2;"><input type="text" id="newUserUsername" placeholder="Username" style="flex:2;"><select id="newUserRole" style="width:100px;"><option value="user">User</option><option value="porter">Porter</option></select><button id="addUserBtn" class="btn-primary" style="width:auto;">Tambah</button></div><div id="addUserResult" class="text-small" style="margin-top:10px;"></div></div></div></div>
+        
+        <div class="card"><div class="card-header"><i class="fas fa-tasks"></i> Pengurusan Semua Tugasan <span style="font-size:12px; color:#c0392b;">(Admin: Klik Delete untuk padam)</span></div><div class="card-body" style="max-height: 500px; overflow-y:auto;"><div id="allJobsList"></div></div></div>
+        
+        <div id="printSection" class="print-report" style="display:none;"><div style="text-align:center; margin-bottom:20px;"><h2><i class="fas fa-ambulance"></i> e-Porter System</h2><h3>Laporan Tugasan Jabatan Kecemasan</h3><p id="printDate"></p></div><div id="printContent"></div></div>
+    </div>
+
+    <!-- User Panel -->
+    <div id="userPanel" style="display:none;">
+        <div class="dashboard-grid">
+            <div class="card"><div class="card-header"><i class="fas fa-file-medical"></i> Permohonan Porter - Jabatan Kecemasan</div><div class="card-body"><form id="requestForm"><div class="two-columns"><div class="form-group"><label>👤 Nama Pemohon</label><input type="text" id="requesterName" required placeholder="Nama penuh pemohon"></div><div class="form-group"><label>MRN Pesakit</label><input type="text" id="mrn" required placeholder="MRN-xxxx"></div></div><div class="two-columns"><div class="form-group"><label>Nama Pesakit</label><input type="text" id="patientName" required></div><div class="form-group"><label>&nbsp;</label><div></div></div></div>
+            <div class="form-group">
+                <label><i class="fas fa-flag-checkered"></i> Tahap Keutamaan (Priority) <span style="color:red;">*</span></label>
+                <select id="priorityLevel" required>
+                    <option value="">Pilih Tahap Keutamaan</option>
+                    <option value="3">🔴 TAHAP 3 (Kritikal/Kecemasan) - Dengue, Under Five, Urgent Cases</option>
+                    <option value="2">🟠 TAHAP 2 (Sederhana) - PTB / MERS-COV / ID</option>
+                    <option value="1">🟢 TAHAP 1 (Biasa) - Lain-lain kes</option>
+                </select>
+                <small class="text-small" style="display:block; margin-top:5px;">
+                    <span style="color:#dc3545;">🔴 Tahap 3:</span> Keutamaan tertinggi<br>
+                    <span style="color:#fd7e14;">🟠 Tahap 2:</span> Keutamaan sederhana<br>
+                    <span style="color:#28a745;">🟢 Tahap 1:</span> Keutamaan rendah
+                </small>
+            </div>
+            <div class="form-group"><label><i class="fas fa-map-marker-alt"></i> Zon di Jabatan Kecemasan</label><select id="edZone" required><option value="">Pilih Zon ED</option><option value="Red Zone">🔴 Red Zone (Kritikal)</option><option value="Yellow Cubicle 1">🟡 Yellow Cubicle 1</option><option value="Yellow Cubicle 2">🟡 Yellow Cubicle 2</option><option value="Yellow Cubicle 3">🟡 Yellow Cubicle 3</option><option value="Yellow Medical">🟡 Yellow Medical</option><option value="Yellow Box">🟡 Yellow Box</option><option value="Yellow Trauma">🟡 Yellow Trauma</option><option value="Ccars">🚑 Ccars</option><option value="PeObs">👶 PeObs - Zon Kanak-kanak</option><option value="Blue Zone">🔵 Blue Zone</option><option value="Green Zone">🟢 Green Zone (Ringan)</option><option value="X-Zone">❌ X-Zone</option><option value="MDSU">🏥 MDSU</option></select></div><div class="two-columns"><div class="form-group"><label><i class="fas fa-wheelchair"></i> Kaedah Penghantaran</label><select id="transportMethod" required><option value="">Pilih Kaedah</option><option value="Wheel Chair">♿ Wheel Chair</option><option value="Stretcher">🛏️ Stretcher</option></select></div><div class="form-group"><label><i class="fas fa-user-friends"></i> Pengiring</label><select id="escort" required><option value="">Pilih</option><option value="Ada">✅ Ada Pengiring</option><option value="Tiada">❌ Tiada Pengiring</option></select></div></div><div class="form-group"><label><i class="fas fa-arrow-right"></i> Destinasi</label><div id="destinationsContainer"><div class="destinations-list" id="selectedDestinations"></div><div class="add-dest-btn" id="addDestinationBtn"><i class="fas fa-plus"></i> Tambah Destinasi</div></div></div><div class="form-group"><label>Catatan</label><textarea id="notes" rows="2"></textarea></div><button type="submit" class="btn-primary"><i class="fas fa-paper-plane"></i> Hantar Permohonan</button></form><div id="userMsg" class="error-msg" style="text-align:center; margin-top:12px;"></div></div></div>
+            <div class="card">
+                <div class="card-header"><i class="fas fa-history"></i> Sejarah Permohonan ED</div>
+                <div class="card-body">
+                    <!-- History Filter Bar -->
+                    <div class="history-filter-bar">
+                        <div>
+                            <label><i class="fas fa-filter"></i> Papar Mengikut Status:</label>
+                            <select id="historyStatusFilter">
+                                <option value="all">📋 Semua Permohonan</option>
+                                <option value="pending">⏳ Pending Sahaja</option>
+                                <option value="accepted">🚶 Dalam Proses Sahaja</option>
+                                <option value="completed">✅ Selesai Sahaja (Tersembunyi)</option>
+                            </select>
+                        </div>
+                        <div class="filter-info">
+                            <i class="fas fa-info-circle"></i> <span id="historyFilterInfo">Menunjukkan semua permohonan</span>
+                        </div>
+                    </div>
+                    <div id="userHistoryList" style="max-height: 500px; overflow-y:auto;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Porter Panel -->
+    <div id="porterPanel" style="display:none;">
+        <div style="background: #e8f4fd; border-radius: 20px; padding: 16px; margin-bottom: 20px;">
+            <i class="fas fa-user-circle" style="font-size: 24px;"></i> 
+            <strong>Anda login sebagai Porter:</strong> <span id="porterNameDisplay" style="color:#c0392b;"></span>
+            <div class="text-small" style="margin-top:8px;">
+                <i class="fas fa-info-circle"></i> Tugasan disusun mengikut keutamaan: 
+                <span style="color:#dc3545;">🔴 Tahap 3</span> > 
+                <span style="color:#fd7e14;">🟠 Tahap 2</span> > 
+                <span style="color:#28a745;">🟢 Tahap 1</span>
+            </div>
+        </div>
+        <div class="dashboard-grid">
+            <div class="card"><div class="card-header"><i class="fas fa-bell"></i> Tugasan Baru (Pending) <span style="font-size:12px;">- Susunan mengikut keutamaan</span></div><div class="card-body" id="pendingJobsList" style="max-height: 400px; overflow-y:auto;"></div></div>
+            <div class="card"><div class="card-header"><i class="fas fa-walking"></i> Tugasan Dalam Proses <span style="font-size:12px; color:#c0392b;">(Klik Reject untuk tolak)</span></div><div class="card-body" id="acceptedJobsList" style="max-height: 400px; overflow-y:auto;"></div></div>
+            <div class="card"><div class="card-header"><i class="fas fa-chart-line"></i> Statistik Peribadi</div><div class="card-body" id="porterStats"></div></div>
+        </div>
+        <div class="card"><div class="card-header"><i class="fas fa-clock"></i> Sejarah Tugasan Saya</div><div class="card-body" id="porterHistoryList" style="max-height: 200px; overflow-y:auto;"></div></div>
+    </div>
+</div>
+
+<div id="loadingOverlay" class="loading-overlay"><div class="loading-spinner"><i class="fas fa-spinner fa-spin fa-3x"></i><p style="margin-top:15px;">Menyelaraskan data dengan Google Sheets...</p></div></div>
+
+<div id="destinationModal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.5); z-index:1000; justify-content:center; align-items:center;">
+    <div style="background:white; border-radius:24px; padding:24px; width:450px; max-width:90%;">
+        <h3 style="margin-bottom:16px;">Tambah Destinasi</h3>
+        <div class="form-group"><label>Jenis Destinasi</label><select id="modalDestType" style="width:100%;"><option value="Wad">🏥 Wad</option><option value="X-Ray">🩻 X-Ray</option><option value="CT Scan">📡 CT Scan</option><option value="Ultrasound">📊 Ultrasound</option><option value="PAC">🏥 PAC</option><option value="POP">🦴 POP</option><option value="Eye Ward">👁️ Eye Ward</option><option value="PKRC">🏥 PKRC</option><option value="ENT-Clinic">👂 ENT-Clinic</option><option value="EYE-Clinic">👁️ EYE-Clinic</option><option value="Dermatologi">🧴 Dermatologi</option><option value="Dental">🦷 Dental</option><option value="Nephro">🩺 Nephro</option><option value="Lain-lain">📝 Lain-lain (Nyatakan)</option></select></div>
+        <div class="form-group" id="modalWardGroup" style="display:none;"><label>Pilih Wad</label><select id="modalWardSelect" style="width:100%;"><option value="">Pilih Wad</option><option value="1A">Wad 1A</option><option value="1B">Wad 1B</option><option value="1C">Wad 1C</option><option value="1D">Wad 1D</option><option value="1E">Wad 1E</option><option value="1F">Wad 1F</option><option value="2A">Wad 2A</option><option value="2B">Wad 2B</option><option value="2C">Wad 2C</option><option value="2D">Wad 2D</option><option value="2E">Wad 2E</option><option value="2F">Wad 2F</option><option value="3A">Wad 3A</option><option value="3B">Wad 3B</option><option value="3C">Wad 3C</option><option value="3D">Wad 3D</option><option value="3E">Wad 3E</option><option value="3F">Wad 3F</option><option value="4A">Wad 4A</option><option value="4B">Wad 4B</option><option value="4C">Wad 4C</option><option value="4D">Wad 4D</option><option value="4E">Wad 4E</option><option value="4F">Wad 4F</option><option value="5A">Wad 5A</option><option value="5B">Wad 5B</option><option value="5C">Wad 5C</option><option value="5D">Wad 5D</option><option value="5E">Wad 5E</option><option value="5F">Wad 5F</option><option value="6A">Wad 6A</option><option value="6B">Wad 6B</option><option value="6C">Wad 6C</option><option value="6D">Wad 6D</option><option value="6E">Wad 6E</option><option value="6F">Wad 6F</option><option value="7A">Wad 7A</option><option value="7B">Wad 7B</option><option value="7C">Wad 7C</option><option value="7D">Wad 7D</option><option value="7E">Wad 7E</option><option value="7F">Wad 7F</option><option value="8A">Wad 8A</option><option value="8B">Wad 8B</option><option value="8C">Wad 8C</option><option value="8D">Wad 8D</option><option value="8E">Wad 8E</option><option value="8F">Wad 8F</option><option value="8G">Wad 8G</option><option value="PKRC">PKRC</option><option value="HDR">HDR</option><option value="MDSU">MDSU</option></select></div>
+        <div class="form-group" id="modalOtherGroup" style="display:none;"><label>Nyatakan Destinasi Lain</label><input type="text" id="modalOtherInput" placeholder="Contoh: Farmasi, Bilik Bedah, dll" style="width:100%;"></div>
+        <div style="display:flex; gap:12px; margin-top:20px;"><button id="modalConfirmBtn" class="btn-primary" style="width:auto; padding:10px 20px;">Tambah</button><button id="modalCancelBtn" class="btn-secondary" style="width:auto; padding:10px 20px; background:#6c757d; color:white; border:none; border-radius:40px;">Batal</button></div>
+    </div>
+</div>
+
+<!-- Modal for Edit Job -->
+<div id="editJobModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3><i class="fas fa-edit"></i> Edit Permohonan Porter</h3>
+            <button class="close-modal" id="closeEditModalBtn">&times;</button>
+        </div>
+        <form id="editJobForm">
+            <input type="hidden" id="editJobId">
+            <div class="two-columns">
+                <div class="form-group"><label>👤 Nama Pemohon</label><input type="text" id="editRequesterName" required></div>
+                <div class="form-group"><label>MRN Pesakit</label><input type="text" id="editMrn" required></div>
+            </div>
+            <div class="two-columns">
+                <div class="form-group"><label>Nama Pesakit</label><input type="text" id="editPatientName" required></div>
+                <div class="form-group"><label>&nbsp;</label><div></div></div>
+            </div>
+            <div class="form-group">
+                <label>Tahap Keutamaan (Priority)</label>
+                <select id="editPriorityLevel" required>
+                    <option value="3">🔴 TAHAP 3 (Kritikal/Kecemasan)</option>
+                    <option value="2">🟠 TAHAP 2 (Sederhana)</option>
+                    <option value="1">🟢 TAHAP 1 (Biasa)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Zon di Jabatan Kecemasan</label>
+                <select id="editEdZone" required>
+                    <option value="Red Zone">🔴 Red Zone (Kritikal)</option>
+                    <option value="Yellow Cubicle 1">🟡 Yellow Cubicle 1</option>
+                    <option value="Yellow Cubicle 2">🟡 Yellow Cubicle 2</option>
+                    <option value="Yellow Cubicle 3">🟡 Yellow Cubicle 3</option>
+                    <option value="Yellow Medical">🟡 Yellow Medical</option>
+                    <option value="Yellow Box">🟡 Yellow Box</option>
+                    <option value="Yellow Trauma">🟡 Yellow Trauma</option>
+                    <option value="Ccars">🚑 Ccars</option>
+                    <option value="PeObs">👶 PeObs - Zon Kanak-kanak</option>
+                    <option value="Blue Zone">🔵 Blue Zone</option>
+                    <option value="Green Zone">🟢 Green Zone (Ringan)</option>
+                    <option value="X-Zone">❌ X-Zone</option>
+                    <option value="MDSU">🏥 MDSU</option>
+                </select>
+            </div>
+            <div class="two-columns">
+                <div class="form-group"><label>Kaedah Penghantaran</label><select id="editTransportMethod" required><option value="Wheel Chair">♿ Wheel Chair</option><option value="Stretcher">🛏️ Stretcher</option></select></div>
+                <div class="form-group"><label>Pengiring</label><select id="editEscort" required><option value="Ada">✅ Ada Pengiring</option><option value="Tiada">❌ Tiada Pengiring</option></select></div>
+            </div>
+            <div class="form-group"><label>Destinasi</label><input type="text" id="editDestinations" placeholder="Contoh: Wad 1A → X-Ray" required></div>
+            <div class="form-group"><label>Catatan</label><textarea id="editNotes" rows="2"></textarea></div>
+            <div style="display: flex; gap: 12px; margin-top: 20px;">
+                <button type="submit" class="btn-primary" style="width: auto; padding: 10px 20px;">💾 Simpan Perubahan</button>
+                <button type="button" id="cancelEditBtn" class="btn-secondary" style="width: auto; padding: 10px 20px;">Batal</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // ============ GOOGLE SHEETS CONFIGURATION ============
+    const GOOGLE_SHEETS_URL = "https://script.google.com/macros/s/AKfycbzhzL7J_vpomIDcYT5GAIbg3T1Bb2IPWBFqIzQ-GJO86ZLke74N16cOmYX7do_unxP41w/exec";
+    
+    // ============ MALAYSIA PUBLIC HOLIDAYS 2026 ============
+    const malaysiaHolidays2026 = {
+        '2026-01-01': 'Tahun Baru',
+        '2026-01-14': 'Tahun Baru Cina',
+        '2026-01-15': 'Tahun Baru Cina',
+        '2026-02-17': 'Israk dan Mikraj',
+        '2026-04-02': 'Hari Raya Aidilfitri',
+        '2026-04-03': 'Hari Raya Aidilfitri',
+        '2026-05-01': 'Hari Pekerja',
+        '2026-05-26': 'Hari Wesak',
+        '2026-06-08': 'Agong\'s Birthday',
+        '2026-07-09': 'Hari Raya Aidiladha',
+        '2026-07-30': 'Awal Muharram',
+        '2026-08-31': 'Hari Merdeka',
+        '2026-09-16': 'Hari Malaysia',
+        '2026-10-08': 'Maulidur Rasul',
+        '2026-11-09': 'Deepavali',
+        '2026-12-25': 'Hari Krismas'
+    };
+    
+    function getMalaysiaHoliday(date) {
+        const dateStr = date.toISOString().split('T')[0];
+        return malaysiaHolidays2026[dateStr] || null;
+    }
+    
+    function getDayOfWeekInMalay(dayIndex) {
+        const days = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
+        return days[dayIndex];
+    }
+    
+    function getFormattedDateWithDay(date) {
+        const day = String(date.getDate()).padStart(2, '0');
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const year = date.getFullYear();
+        const dayName = getDayOfWeekInMalay(date.getDay());
+        return `${day}-${month}-${year} (${dayName})`;
+    }
+    
+    // ============ GLOBAL VARIABLES ============
+    let users = [];
+    let jobs = [];
+    let currentUser = null;
+    let chartAdminStatus = null, chartHourlyJobs = null, chartMonthlyJobs = null;
+    let tempDestinations = [];
+    let isSyncing = false;
+    let syncInterval = null;
+
+    // ============ CLEAR CACHE FUNCTION ============
+    function clearAllStorage() {
+        try {
+            sessionStorage.clear();
+            localStorage.clear();
+            sessionStorage.removeItem('eporter_current');
+            localStorage.removeItem('eporter_current');
+            document.cookie.split(";").forEach(function(c) { 
+                document.cookie = c.replace(/^ +/, "").replace(/=.*/, "=;expires=" + new Date().toUTCString() + ";path=/"); 
+            });
+            console.log('All storage cleared successfully');
+            return true;
+        } catch(e) {
+            console.error('Error clearing storage:', e);
+            return false;
+        }
+    }
+
+    function hardRefresh() {
+        clearAllStorage();
+        window.location.reload(true);
+    }
+
+    // ============ HELPER FUNCTION: Parse Date from DD/MM/YYYY HH:MM:SS ============
+    function parseDateTime(dateTimeStr) {
+        if (!dateTimeStr) return null;
+        try {
+            let parts = dateTimeStr.split(' ');
+            if (parts.length < 2) return null;
+            
+            let dateParts = parts[0].split('/');
+            if (dateParts.length < 3) {
+                dateParts = parts[0].split('-');
+            }
+            if (dateParts.length < 3) return null;
+            
+            let timeParts = parts[1].split(':');
+            if (timeParts.length < 2) return null;
+            
+            const day = parseInt(dateParts[0]);
+            const month = parseInt(dateParts[1]) - 1;
+            const year = parseInt(dateParts[2]);
+            const hour = parseInt(timeParts[0]);
+            const minute = parseInt(timeParts[1]);
+            const second = timeParts[2] ? parseInt(timeParts[2]) : 0;
+            
+            return new Date(year, month, day, hour, minute, second);
+        } catch(e) {
+            return null;
+        }
+    }
+    
+    // Get shift based on date time - with proper date for night shift after midnight
+    function getShiftInfoWithDate(dateTimeStr) {
+        if (!dateTimeStr) return { shift: 'Tiada', shiftName: 'Tiada', shiftDate: null };
+        try {
+            const date = parseDateTime(dateTimeStr);
+            if (!date) return { shift: 'Tiada', shiftName: 'Tiada', shiftDate: null };
+            let hour = date.getHours();
+            let shiftDate = new Date(date);
+            
+            if (hour >= 7 && hour < 14) {
+                return { shift: 'Pagi', shiftName: '🌅 Pagi (7am - 1:59pm)', shiftDate: shiftDate };
+            } else if (hour >= 14 && hour < 21) {
+                return { shift: 'Petang', shiftName: '☁️ Petang (2pm - 8:59pm)', shiftDate: shiftDate };
+            } else {
+                // For night shift: if hour is 0-6, the shift belongs to previous day
+                if (hour >= 0 && hour < 7) {
+                    shiftDate.setDate(shiftDate.getDate() - 1);
+                }
+                return { shift: 'Malam', shiftName: '🌙 Malam (9pm - 6:59am)', shiftDate: shiftDate };
+            }
+        } catch(e) { return { shift: 'Tiada', shiftName: 'Tiada', shiftDate: null }; }
+    }
+    
+    // Simplified version for existing function (backward compatibility)
+    function getShiftInfo(dateTimeStr) {
+        const info = getShiftInfoWithDate(dateTimeStr);
+        return { shift: info.shift, shiftName: info.shiftName };
+    }
+
+    function getCurrentDateTime() {
+        const now = new Date();
+        const day = String(now.getDate()).padStart(2, '0');
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const year = now.getFullYear();
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const seconds = String(now.getSeconds()).padStart(2, '0');
+        return `${day}/${month}/${year} ${hours}:${minutes}:${seconds}`;
+    }
+    
+    function getCurrentHour() { return new Date().getHours(); }
+
+    function calculateDurationMinutes(startDateTime, endDateTime) {
+        if (!startDateTime || !endDateTime) return null;
+        try {
+            const start = parseDateTime(startDateTime);
+            const end = parseDateTime(endDateTime);
+            if (!start || !end) return null;
+            return Math.floor((end - start) / 60000);
+        } catch(e) { return null; }
+    }
+
+    // ============ PRIORITY HELPER FUNCTIONS ============
+    function getPriorityInfo(priorityLevel) {
+        const priorities = {
+            3: { name: "TAHAP 3", label: "🔴 Tahap 3 (Kritikal)", color: "badge-priority-3", order: 3 },
+            2: { name: "TAHAP 2", label: "🟠 Tahap 2 (Sederhana)", color: "badge-priority-2", order: 2 },
+            1: { name: "TAHAP 1", label: "🟢 Tahap 1 (Biasa)", color: "badge-priority-1", order: 1 }
+        };
+        return priorities[priorityLevel] || priorities[1];
+    }
+
+    function sortJobsByPriority(jobsArray) {
+        return [...jobsArray].sort((a, b) => {
+            const priorityA = a.priorityLevel || 1;
+            const priorityB = b.priorityLevel || 1;
+            if (priorityA !== priorityB) {
+                return priorityB - priorityA;
+            }
+            const dateA = parseDateTime(a.createdAt) || new Date(0);
+            const dateB = parseDateTime(b.createdAt) || new Date(0);
+            return dateA - dateB;
+        });
+    }
+
+    // ============ GOOGLE SHEETS SYNC FUNCTIONS ============
+    function updateSyncStatus(status, message) {
+        const statusSpan = document.getElementById('syncStatus');
+        if (statusSpan) {
+            if (status === 'success') {
+                statusSpan.innerHTML = `<i class="fas fa-check-circle"></i> Sync: OK`;
+                statusSpan.className = "sync-status sync-success";
+            } else if (status === 'error') {
+                statusSpan.innerHTML = `<i class="fas fa-exclamation-triangle"></i> Sync: Gagal`;
+                statusSpan.className = "sync-status sync-error";
+            } else if (status === 'syncing') {
+                statusSpan.innerHTML = `<i class="fas fa-sync-alt fa-spin"></i> Sync: Sedang...`;
+                statusSpan.className = "sync-status sync-syncing";
+            }
+        }
+        if (message) console.log(message);
+    }
+
+    function showLoading(show) {
+        const overlay = document.getElementById('loadingOverlay');
+        if (overlay) overlay.style.display = show ? 'flex' : 'none';
+    }
+
+    async function syncAllDataFromSheet() {
+        if (isSyncing) return false;
+        isSyncing = true;
+        updateSyncStatus('syncing');
+        
+        try {
+            const response = await fetch(GOOGLE_SHEETS_URL, {
+                method: 'GET',
+                mode: 'cors'
+            });
+            
+            if (!response.ok) throw new Error('Network response was not ok');
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                jobs = data.jobs || [];
+                users = data.users || [];
+                updateSyncStatus('success');
+                return true;
+            } else {
+                throw new Error(data.error || 'Unknown error');
+            }
+        } catch (error) {
+            console.error('Sync error:', error);
+            updateSyncStatus('error', error.message);
+            return false;
+        } finally {
+            isSyncing = false;
+        }
+    }
+
+    async function saveJobToSheet(job) {
+        try {
+            const formData = new URLSearchParams();
+            formData.append('action', 'saveJob');
+            formData.append('job', JSON.stringify(job));
+            
+            const response = await fetch(GOOGLE_SHEETS_URL, {
+                method: 'POST',
+                mode: 'cors',
+                headers: { 
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: formData.toString()
+            });
+            
+            const result = await response.json();
+            return result.success;
+        } catch (error) {
+            console.error('Save job error:', error);
+            return false;
+        }
+    }
+
+    async function saveUserToSheet(user) {
+        try {
+            const formData = new URLSearchParams();
+            formData.append('action', 'saveUser');
+            formData.append('user', JSON.stringify(user));
+            
+            const response = await fetch(GOOGLE_SHEETS_URL, {
+                method: 'POST',
+                mode: 'cors',
+                headers: { 
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: formData.toString()
+            });
+            
+            const result = await response.json();
+            return result.success;
+        } catch (error) {
+            console.error('Save user error:', error);
+            return false;
+        }
+    }
+
+    async function clearAllDataFromSheet() {
+        try {
+            const formData = new URLSearchParams();
+            formData.append('action', 'clearAllData');
+            
+            const response = await fetch(GOOGLE_SHEETS_URL, {
+                method: 'POST',
+                mode: 'cors',
+                headers: { 
+                    'Content-Type': 'application/x-www-form-urlencoded'
+                },
+                body: formData.toString()
+            });
+            
+            const result = await response.json();
+            return result.success;
+        } catch (error) {
+            console.error('Clear data error:', error);
+            return false;
+        }
+    }
+
+    // ============ CORE FUNCTIONS ============
+    async function logoutUser() {
+        if (syncInterval) {
+            clearInterval(syncInterval);
+            syncInterval = null;
+        }
+        currentUser = null;
+        sessionStorage.removeItem('eporter_current');
+        document.getElementById('loginSection').style.display = 'flex';
+        document.getElementById('appMain').style.display = 'none';
+        document.getElementById('usernameInput').value = "";
+        document.getElementById('passwordInput').value = "";
+        document.getElementById('roleSelect').value = "admin";
+        const loginError = document.getElementById('loginError');
+        if (loginError) loginError.innerText = "";
+        tempDestinations = [];
+    }
+
+    async function clearAllData() {
+        if (confirm("⚠️ AMARAN: Ini akan menghapuskan SEMUA data (user, job, permohonan, tugasan) dari Google Sheets. Tindakan ini tidak boleh dibatalkan. Teruskan?")) {
+            showLoading(true);
+            try {
+                const success = await clearAllDataFromSheet();
+                if (success) {
+                    await syncAllDataFromSheet();
+                    alert("✅ Semua data telah dibersihkan!");
+                    location.reload();
+                } else {
+                    alert("❌ Gagal membersihkan data");
+                }
+            } catch (error) {
+                alert("❌ Gagal membersihkan data: " + error.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+    }
+
+    async function deleteJob(jobId) {
+        if (confirm("⚠️ Adakah anda pasti mahu menghapuskan tugasan ini? Tindakan ini tidak boleh dibatalkan.")) {
+            showLoading(true);
+            try {
+                const jobIndex = jobs.findIndex(j => j.id === jobId);
+                if (jobIndex !== -1) {
+                    jobs.splice(jobIndex, 1);
+                    // Save all jobs to Google Sheets
+                    for (const job of jobs) {
+                        await saveJobToSheet(job);
+                    }
+                    alert("✅ Tugasan telah dihapuskan!");
+                    await syncAllDataFromSheet();
+                    renderAll();
+                }
+            } catch (error) {
+                alert("❌ Gagal menghapus tugasan: " + error.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+    }
+    
+    // NEW: Delete job by user (for cancelling request)
+    async function deleteJobByUser(jobId) {
+        if (confirm("⚠️ Adakah anda pasti mahu membatalkan permohonan ini? Tindakan ini tidak boleh dibatalkan.")) {
+            const job = jobs.find(j => j.id === jobId);
+            if (job && job.createdBy === currentUser.id && job.status === 'pending') {
+                showLoading(true);
+                try {
+                    const jobIndex = jobs.findIndex(j => j.id === jobId);
+                    if (jobIndex !== -1) {
+                        jobs.splice(jobIndex, 1);
+                        for (const j of jobs) {
+                            await saveJobToSheet(j);
+                        }
+                        alert("✅ Permohonan telah dibatalkan!");
+                        await syncAllDataFromSheet();
+                        renderAll();
+                    }
+                } catch (error) {
+                    alert("❌ Gagal membatalkan permohonan: " + error.message);
+                } finally {
+                    showLoading(false);
+                }
+            } else {
+                alert("❌ Permohonan tidak boleh dibatalkan kerana sudah diproses oleh porter.");
+            }
+        }
+    }
+    
+    // NEW: Update existing job
+    async function updateJob(updatedJob) {
+        showLoading(true);
+        try {
+            const jobIndex = jobs.findIndex(j => j.id === updatedJob.id);
+            if (jobIndex !== -1) {
+                jobs[jobIndex] = updatedJob;
+                await saveJobToSheet(updatedJob);
+                alert("✅ Permohonan telah dikemaskini!");
+                await syncAllDataFromSheet();
+                renderAll();
+                return true;
+            }
+            return false;
+        } catch (error) {
+            alert("❌ Gagal mengemaskini permohonan: " + error.message);
+            return false;
+        } finally {
+            showLoading(false);
+        }
+    }
+    
+    async function rejectJob(jobId, porterUsername) {
+        if (confirm("⚠️ Adakah anda pasti mahu menolak tugasan ini? Tugasan akan kembali ke senarai pending.")) {
+            const job = jobs.find(j => j.id === jobId);
+            if (job && job.status === 'accepted' && job.acceptedBy === porterUsername) {
+                showLoading(true);
+                try {
+                    job.status = 'pending';
+                    job.acceptedBy = null;
+                    job.acceptedByName = null;
+                    job.acceptedAt = null;
+                    job.completedAt = null;
+                    job.completedHour = null;
+                    job.durationMinutes = null;
+                    job.responseToAcceptMinutes = null;
+                    
+                    await saveJobToSheet(job);
+                    await syncAllDataFromSheet();
+                    alert("✅ Tugasan telah ditolak dan kembali ke senarai pending.");
+                    renderAll();
+                } catch (error) {
+                    alert("❌ Gagal menolak tugasan: " + error.message);
+                } finally {
+                    showLoading(false);
+                }
+                return true;
+            } else {
+                alert("❌ Tugasan tidak boleh ditolak.");
+            }
+        }
+        return false;
+    }
+
+    async function createJob(mrn, patient, edZone, transportMethod, escort, destinations, notes, userId, userName, priorityLevel, requesterName) {
+        const destinationsStr = destinations.map(d => d.type === 'Wad' ? `${d.type}: ${d.ward}` : (d.type === 'Lain-lain' ? `Lain-lain: ${d.other}` : d.type)).join(' → ');
+        const newJob = {
+            id: "job_" + Date.now() + "_" + Math.random().toString(36).substr(2, 6),
+            mrn, patient, edZone, transportMethod, escort,
+            destinationsStr, notes, createdBy: userId, createdByName: userName,
+            requesterName: requesterName,
+            createdAt: getCurrentDateTime(), status: 'pending',
+            priorityLevel: parseInt(priorityLevel),
+            acceptedBy: null, acceptedByName: null, acceptedAt: null,
+            completedAt: null, completedHour: null, durationMinutes: null,
+            responseToAcceptMinutes: null
+        };
+        
+        showLoading(true);
+        try {
+            const success = await saveJobToSheet(newJob);
+            if (success) {
+                jobs.unshift(newJob);
+                await syncAllDataFromSheet();
+                return newJob;
+            } else {
+                throw new Error('Failed to save to Google Sheets');
+            }
+        } catch (error) {
+            console.error('Create job error:', error);
+            alert("❌ Gagal menyimpan permohonan. Sila cuba lagi.\n\nError: " + error.message);
+            return null;
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    async function acceptJob(jobId, porterUsername, porterName) {
+        const job = jobs.find(j => j.id === jobId);
+        if (job && job.status === 'pending') {
+            showLoading(true);
+            try {
+                job.status = 'accepted';
+                job.acceptedBy = porterUsername;
+                job.acceptedByName = porterName;
+                job.acceptedAt = getCurrentDateTime();
+                job.responseToAcceptMinutes = calculateDurationMinutes(job.createdAt, job.acceptedAt);
+                
+                await saveJobToSheet(job);
+                await syncAllDataFromSheet();
+                return true;
+            } catch (error) {
+                alert("❌ Gagal menerima tugasan: " + error.message);
+                return false;
+            } finally {
+                showLoading(false);
+            }
+        }
+        return false;
+    }
+
+    async function completeJob(jobId, porterUsername) {
+        const job = jobs.find(j => j.id === jobId);
+        if (job && job.status === 'accepted' && job.acceptedBy === porterUsername) {
+            showLoading(true);
+            try {
+                job.status = 'completed';
+                job.completedAt = getCurrentDateTime();
+                job.completedHour = getCurrentHour();
+                job.durationMinutes = calculateDurationMinutes(job.acceptedAt, job.completedAt);
+                
+                await saveJobToSheet(job);
+                await syncAllDataFromSheet();
+                return true;
+            } catch (error) {
+                alert("❌ Gagal menyelesaikan tugasan: " + error.message);
+                return false;
+            } finally {
+                showLoading(false);
+            }
+        }
+        return false;
+    }
+
+    async function addUser(name, username, role) {
+        const newUser = {
+            id: "u" + Date.now(),
+            username: username,
+            password: role === 'porter' ? 'porter123' : 'user123',
+            role: role,
+            name: name
+        };
+        
+        showLoading(true);
+        try {
+            const success = await saveUserToSheet(newUser);
+            if (success) {
+                users.push(newUser);
+                await syncAllDataFromSheet();
+                return newUser;
+            } else {
+                throw new Error('Failed to save to Google Sheets');
+            }
+        } catch (error) {
+            alert("❌ Gagal menambah akaun: " + error.message);
+            return null;
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    async function deleteUser(userId) {
+        showLoading(true);
+        try {
+            users = users.filter(u => u.id !== userId);
+            for (const user of users) {
+                await saveUserToSheet(user);
+            }
+            await syncAllDataFromSheet();
+        } catch (error) {
+            alert("❌ Gagal menghapus akaun: " + error.message);
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    // ============ HELPER FUNCTIONS ============
+    function getZoneColor(zone) {
+        const colors = { 
+            'Red Zone': 'badge-red', 
+            'Yellow Cubicle 1': 'badge-yellow',
+            'Yellow Cubicle 2': 'badge-yellow',
+            'Yellow Cubicle 3': 'badge-yellow',
+            'Yellow Medical': 'badge-yellow',
+            'Yellow Box': 'badge-yellow',
+            'Yellow Trauma': 'badge-yellow',
+            'Ccars': 'badge-blue',
+            'PeObs': 'badge-purple',
+            'Blue Zone': 'badge-blue',
+            'Green Zone': 'badge-green',
+            'X-Zone': 'badge-orange',
+            'MDSU': 'badge-purple'
+        };
+        return colors[zone] || 'badge-pending';
+    }
+
+    function filterJobs() {
+        const filterDate = document.getElementById('filterDate').value;
+        const filterShift = document.getElementById('filterShift').value;
+        const filterPorter = document.getElementById('filterPorter').value;
+        const filterStatus = document.getElementById('filterStatus').value;
+        
+        let filtered = [...jobs];
+        if (filterDate) {
+            const filterDateObj = new Date(filterDate);
+            filtered = filtered.filter(job => {
+                try {
+                    const jobShiftInfo = getShiftInfoWithDate(job.createdAt);
+                    if (!jobShiftInfo.shiftDate) return false;
+                    return jobShiftInfo.shiftDate.toDateString() === filterDateObj.toDateString();
+                } catch(e) { return false; }
+            });
+        }
+        if (filterShift !== 'all') {
+            filtered = filtered.filter(job => getShiftInfo(job.createdAt).shift === filterShift);
+        }
+        if (filterPorter !== 'all') filtered = filtered.filter(job => job.acceptedBy === filterPorter);
+        if (filterStatus !== 'all') filtered = filtered.filter(job => job.status === filterStatus);
+        return filtered;
+    }
+    
+    // Get hourly jobs data for specific date
+    function getHourlyJobsDataForDate(date) {
+        let hourly = Array(24).fill(0);
+        if (!date) {
+            jobs.forEach(job => { 
+                if (job.status === 'completed' && job.completedHour !== null && job.completedHour !== undefined) {
+                    const hour = parseInt(job.completedHour);
+                    if (!isNaN(hour) && hour >= 0 && hour < 24) hourly[hour]++; 
+                }
+            });
+        } else {
+            const targetDate = new Date(date);
+            jobs.forEach(job => { 
+                if (job.status === 'completed' && job.completedHour !== null && job.completedHour !== undefined) {
+                    const completedDate = parseDateTime(job.completedAt);
+                    if (completedDate && completedDate.toDateString() === targetDate.toDateString()) {
+                        const hour = parseInt(job.completedHour);
+                        if (!isNaN(hour) && hour >= 0 && hour < 24) hourly[hour]++;
+                    }
+                }
+            });
+        }
+        return hourly;
+    }
+    
+    // Get monthly jobs data with date range
+    function getMonthlyJobsDataWithRange(startDate, endDate) {
+        const monthly = {};
+        const start = new Date(startDate);
+        const end = new Date(endDate);
+        const currentDate = new Date(start);
+        
+        while (currentDate <= end) {
+            const dateStr = currentDate.toISOString().split('T')[0];
+            monthly[dateStr] = 0;
+            currentDate.setDate(currentDate.getDate() + 1);
+        }
+        
+        jobs.forEach(job => { 
+            try {
+                const jobShiftInfo = getShiftInfoWithDate(job.createdAt);
+                if (jobShiftInfo.shiftDate) {
+                    const dateStr = jobShiftInfo.shiftDate.toISOString().split('T')[0]; 
+                    if (monthly[dateStr] !== undefined) monthly[dateStr]++; 
+                }
+            } catch(e) {}
+        });
+        
+        const sortedDates = Object.keys(monthly).sort();
+        const labels = sortedDates.map(d => {
+            const date = new Date(d);
+            return getFormattedDateWithDay(date);
+        });
+        return { dates: sortedDates, labels: labels, counts: sortedDates.map(d => monthly[d]) };
+    }
+    
+    // Update hourly chart
+    function updateHourlyChart() {
+        const selectedDate = document.getElementById('hourlyChartDate').value;
+        const hourly = getHourlyJobsDataForDate(selectedDate);
+        
+        const ctx = document.getElementById('hourlyJobsChart');
+        if (ctx) {
+            const context = ctx.getContext('2d');
+            if (chartHourlyJobs) chartHourlyJobs.destroy();
+            chartHourlyJobs = new Chart(context, { 
+                type: 'line', 
+                data: { 
+                    labels: Array.from({length:24},(_,i)=>i+":00"), 
+                    datasets: [{ 
+                        label: selectedDate ? `Kes Selesai (${selectedDate})` : 'Kes Selesai (Semua Data)', 
+                        data: hourly, 
+                        borderColor: '#f39c12', 
+                        fill: true,
+                        backgroundColor: 'rgba(243, 156, 18, 0.1)'
+                    }] 
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { position: 'top' },
+                        tooltip: { callbacks: { label: (ctx) => `${ctx.raw} tugasan` } }
+                    }
+                }
+            });
+        }
+    }
+    
+    // Update monthly chart
+    function updateMonthlyChart() {
+        let startDate = document.getElementById('monthlyStartDate').value;
+        let endDate = document.getElementById('monthlyEndDate').value;
+        
+        if (!startDate && !endDate) {
+            // Default to last 30 days
+            const end = new Date();
+            const start = new Date();
+            start.setDate(end.getDate() - 30);
+            startDate = start.toISOString().split('T')[0];
+            endDate = end.toISOString().split('T')[0];
+            document.getElementById('monthlyStartDate').value = startDate;
+            document.getElementById('monthlyEndDate').value = endDate;
+        }
+        
+        const monthly = getMonthlyJobsDataWithRange(startDate, endDate);
+        
+        const ctx = document.getElementById('monthlyJobsChart');
+        if (ctx) {
+            const context = ctx.getContext('2d');
+            if (chartMonthlyJobs) chartMonthlyJobs.destroy();
+            
+            // Create custom labels with colors for weekends and holidays
+            const backgroundColors = monthly.labels.map((label, index) => {
+                const dateStr = monthly.dates[index];
+                const date = new Date(dateStr);
+                const dayOfWeek = date.getDay();
+                const holiday = getMalaysiaHoliday(date);
+                
+                if (holiday) return '#ff9800';
+                if (dayOfWeek === 0 || dayOfWeek === 6) return '#dc3545';
+                return '#2b7e3a';
+            });
+            
+            chartMonthlyJobs = new Chart(context, { 
+                type: 'line', 
+                data: { 
+                    labels: monthly.labels, 
+                    datasets: [{ 
+                        label: 'Permohonan', 
+                        data: monthly.counts, 
+                        borderColor: '#2b7e3a', 
+                        fill: true,
+                        backgroundColor: 'rgba(43, 126, 58, 0.1)',
+                        pointBackgroundColor: backgroundColors,
+                        pointBorderColor: backgroundColors,
+                        pointRadius: 5,
+                        pointHoverRadius: 7
+                    }] 
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        x: { ticks: { rotation: 45, maxRotation: 45, minRotation: 45, font: { size: 10 } } }
+                    },
+                    plugins: {
+                        tooltip: { 
+                            callbacks: { 
+                                label: (ctx) => `${ctx.raw} permohonan`,
+                                afterBody: (tooltipItems) => {
+                                    const index = tooltipItems[0].dataIndex;
+                                    const dateStr = monthly.dates[index];
+                                    const date = new Date(dateStr);
+                                    const holiday = getMalaysiaHoliday(date);
+                                    if (holiday) return `Cuti: ${holiday}`;
+                                    return '';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    }
+    
+    function generateShiftPerformanceReport() {
+        const filterDate = document.getElementById('filterDate').value;
+        
+        let filtered = jobs.filter(job => job.status === 'completed');
+        
+        if (filterDate) {
+            const filterDateObj = new Date(filterDate);
+            filtered = filtered.filter(job => {
+                try {
+                    const jobShiftInfo = getShiftInfoWithDate(job.createdAt);
+                    if (!jobShiftInfo.shiftDate) return false;
+                    return jobShiftInfo.shiftDate.toDateString() === filterDateObj.toDateString();
+                } catch(e) { return false; }
+            });
+        }
+        
+        const shiftPorterStats = {
+            'Pagi': {},
+            'Petang': {},
+            'Malam': {}
+        };
+        
+        filtered.forEach(job => {
+            const shiftInfo = getShiftInfo(job.createdAt);
+            const shift = shiftInfo.shift;
+            if (shift !== 'Tiada' && job.acceptedByName) {
+                if (!shiftPorterStats[shift][job.acceptedByName]) {
+                    shiftPorterStats[shift][job.acceptedByName] = {
+                        porterName: job.acceptedByName,
+                        count: 0,
+                        totalDuration: 0,
+                        jobs: []
+                    };
+                }
+                shiftPorterStats[shift][job.acceptedByName].count++;
+                if (job.durationMinutes) {
+                    shiftPorterStats[shift][job.acceptedByName].totalDuration += job.durationMinutes;
+                }
+                shiftPorterStats[shift][job.acceptedByName].jobs.push(job);
+            }
+        });
+        
+        for (const shift in shiftPorterStats) {
+            for (const porter in shiftPorterStats[shift]) {
+                const stats = shiftPorterStats[shift][porter];
+                stats.avgDuration = stats.count > 0 ? (stats.totalDuration / stats.count).toFixed(1) : 0;
+            }
+        }
+        
+        let reportHtml = `
+            <div class="shift-performance-card">
+                <h4><i class="fas fa-chart-bar"></i> Laporan Jumlah Completed Job Mengikut Shift</h4>
+                <div class="response-stats">
+                    <div><i class="fas fa-calendar"></i><br><strong>${filterDate || 'Semua Tarikh'}</strong><br>Tarikh Laporan</div>
+                    <div><i class="fas fa-tasks"></i><br><strong>${filtered.length}</strong><br>Jumlah Completed Job</div>
+                    <div><i class="fas fa-users"></i><br><strong>${Object.keys(shiftPorterStats).reduce((sum, shift) => sum + Object.keys(shiftPorterStats[shift]).length, 0)}</strong><br>Jumlah Porter Aktif</div>
+                </div>
+            </div>
+        `;
+        
+        const shifts = ['Pagi', 'Petang', 'Malam'];
+        const shiftIcons = { 'Pagi': '🌅', 'Petang': '☁️', 'Malam': '🌙' };
+        
+        for (const shift of shifts) {
+            const porters = shiftPorterStats[shift];
+            const porterCount = Object.keys(porters).length;
+            const totalJobs = Object.values(porters).reduce((sum, p) => sum + p.count, 0);
+            
+            reportHtml += `
+                <div class="card" style="margin-top: 20px;">
+                    <div class="card-header" style="background: ${shift === 'Pagi' ? '#f39c12' : shift === 'Petang' ? '#e67e22' : '#2c3e50'}; color: white;">
+                        <i class="fas fa-${shift === 'Pagi' ? 'sun' : shift === 'Petang' ? 'cloud-sun' : 'moon'}"></i> Shift ${shift} ${shiftIcons[shift]}
+                    </div>
+                    <div class="card-body">
+                        <div style="margin-bottom: 15px;">
+                            <strong>📊 Ringkasan:</strong> ${porterCount} porter | ${totalJobs} tugasan selesai
+                        </div>
+                        <table style="width:100%;">
+                            <thead>
+                                <tr style="background:#f8f9fa;">
+                                    <th>Nama Porter</th>
+                                    <th>Jumlah Selesai</th>
+                                    <th>Purata Masa (minit)</th>
+                                    <th>Prestasi</th>
+                                </td>
+                            </thead>
+                            <tbody>
+            `;
+            
+            const sortedPorters = Object.values(porters).sort((a, b) => b.count - a.count);
+            
+            for (const porter of sortedPorters) {
+                let statusBadge = '';
+                if (porter.avgDuration <= 15) statusBadge = '<span class="badge badge-green">Cemerlang ⭐</span>';
+                else if (porter.avgDuration <= 30) statusBadge = '<span class="badge badge-yellow">Baik 👍</span>';
+                else statusBadge = '<span class="badge badge-red">Perlu Improvement ⚠️</span>';
+                
+                reportHtml += `
+                    <tr>
+                        <td><strong>${porter.porterName}</strong></td>
+                        <td>${porter.count}</td>
+                        <td>${porter.avgDuration} min</td>
+                        <td>${statusBadge}</td>
+                    </tr>
+                `;
+            }
+            
+            reportHtml += `
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+        
+        reportHtml += `
+            <div class="card" style="margin-top: 20px;">
+                <div class="card-header">
+                    <i class="fas fa-list"></i> Senarai Tugasan Selesai (Mengikut Tarikh)
+                </div>
+                <div class="card-body" style="max-height: 400px; overflow-y:auto;">
+                    <table style="width:100%;">
+                        <thead>
+                            <tr style="background:#f8f9fa;">
+                                <th>Tarikh</th>
+                                <th>Shift</th>
+                                <th>Pesakit</th>
+                                <th>Porter</th>
+                                <th>Masa Diterima</th>
+                                <th>Masa Selesai</th>
+                                <th>Duration</th>
+                              </table>
+                        </thead>
+                        <tbody>
+        `;
+        
+        const sortedJobs = filtered.sort((a, b) => {
+            const dateA = parseDateTime(b.completedAt) || new Date(0);
+            const dateB = parseDateTime(a.completedAt) || new Date(0);
+            return dateA - dateB;
+        });
+        
+        for (const job of sortedJobs) {
+            const shiftInfo = getShiftInfo(job.createdAt);
+            reportHtml += `
+                <tr>
+                    <td>${job.createdAt || '-'}</td>
+                    <td><span class="badge ${shiftInfo.shift === 'Pagi' ? 'badge-yellow' : shiftInfo.shift === 'Petang' ? 'badge-orange' : 'badge-blue'}">${shiftInfo.shift}</span></td>
+                    <td>${job.patient || '-'}</td>
+                    <td>${job.acceptedByName || '-'}</td>
+                    <td>${job.acceptedAt || '-'}</td>
+                    <td>${job.completedAt || '-'}</td>
+                    <td><strong>${job.durationMinutes ? job.durationMinutes + ' min' : '-'}</strong></td>
+                </tr>
+            `;
+        }
+        
+        reportHtml += `
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+        
+        const reportCard = document.getElementById('shiftPerformanceCard');
+        const reportContent = document.getElementById('shiftPerformanceReport');
+        if (reportCard && reportContent) {
+            reportCard.style.display = 'block';
+            reportContent.innerHTML = reportHtml;
+            reportCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+    
+    function generatePorterPerformanceReport() {
+        const filterDate = document.getElementById('filterDate').value;
+        const filterShift = document.getElementById('filterShift').value;
+        
+        let filtered = jobs.filter(job => job.status === 'completed');
+        
+        if (filterDate) {
+            const filterDateObj = new Date(filterDate);
+            filtered = filtered.filter(job => {
+                try {
+                    const jobShiftInfo = getShiftInfoWithDate(job.createdAt);
+                    if (!jobShiftInfo.shiftDate) return false;
+                    return jobShiftInfo.shiftDate.toDateString() === filterDateObj.toDateString();
+                } catch(e) { return false; }
+            });
+        }
+        if (filterShift !== 'all') {
+            filtered = filtered.filter(job => getShiftInfo(job.createdAt).shift === filterShift);
+        }
+        
+        const porterStats = {};
+        let totalResponseTime = 0;
+        let totalCompleteTime = 0;
+        let jobCount = 0;
+        let acceptJobCount = 0;
+        
+        filtered.forEach(job => {
+            if (job.acceptedByName) {
+                if (!porterStats[job.acceptedByName]) {
+                    porterStats[job.acceptedByName] = {
+                        name: job.acceptedByName,
+                        completedJobs: 0,
+                        totalDuration: 0,
+                        avgDuration: 0,
+                        totalResponseToAccept: 0,
+                        avgResponseToAccept: 0,
+                        jobs: []
+                    };
+                }
+                porterStats[job.acceptedByName].completedJobs++;
+                if (job.durationMinutes) {
+                    porterStats[job.acceptedByName].totalDuration += job.durationMinutes;
+                    totalCompleteTime += job.durationMinutes;
+                    jobCount++;
+                    porterStats[job.acceptedByName].jobs.push(job);
+                }
+                if (job.responseToAcceptMinutes) {
+                    porterStats[job.acceptedByName].totalResponseToAccept += job.responseToAcceptMinutes;
+                    totalResponseTime += job.responseToAcceptMinutes;
+                    acceptJobCount++;
+                }
+            }
+        });
+        
+        Object.values(porterStats).forEach(porter => {
+            if (porter.completedJobs > 0) {
+                porter.avgDuration = (porter.totalDuration / porter.completedJobs).toFixed(1);
+                porter.avgResponseToAccept = (porter.totalResponseToAccept / porter.completedJobs).toFixed(1);
+            }
+        });
+        
+        const avgResponseTime = acceptJobCount > 0 ? (totalResponseTime / acceptJobCount).toFixed(1) : 0;
+        const avgCompleteTime = jobCount > 0 ? (totalCompleteTime / jobCount).toFixed(1) : 0;
+        
+        let reportHtml = `
+            <div class="response-time-card">
+                <h4><i class="fas fa-chart-line"></i> Ringkasan Prestasi Keseluruhan</h4>
+                <div class="response-stats">
+                    <div><i class="fas fa-tasks"></i><br><strong>${filtered.length}</strong><br>Jumlah Tugasan Selesai</div>
+                    <div><i class="fas fa-hourglass-start"></i><br><strong>${avgResponseTime} min</strong><br>Purata Masa (Permohonan → Accept)</div>
+                    <div><i class="fas fa-clock"></i><br><strong>${avgCompleteTime} min</strong><br>Purata Masa (Accept → Selesai)</div>
+                </div>
+                <div class="response-stats" style="margin-top: 10px;">
+                    <div><i class="fas fa-users"></i><br><strong>${Object.keys(porterStats).length}</strong><br>Porter Aktif</div>
+                    <div><i class="fas fa-chart-line"></i><br><strong>${(parseFloat(avgResponseTime) + parseFloat(avgCompleteTime)).toFixed(1)} min</strong><br>Purata Masa Keseluruhan</div>
+                 </div>
+            </div>
+            <h4 style="margin-top: 20px;"><i class="fas fa-trophy"></i> Prestasi Mengikut Porter</h4>
+            <table style="width:100%; margin-top: 10px;">
+                <thead>
+                    <tr style="background:#f8f9fa;">
+                        <th>Nama Porter</th>
+                        <th>Jumlah Selesai</th>
+                        <th>Masa (Permohonan → Accept)</th>
+                        <th>Masa (Accept → Selesai)</th>
+                        <th>Status</th>
+                      </tr>
+                </thead>
+                <tbody>
+        `;
+        
+        const sortedPorters = Object.values(porterStats).sort((a, b) => b.completedJobs - a.completedJobs);
+        
+        sortedPorters.forEach(porter => {
+            let statusBadge = '';
+            const totalAvg = parseFloat(porter.avgResponseToAccept) + parseFloat(porter.avgDuration);
+            if (totalAvg <= 20) statusBadge = '<span class="badge badge-green">Cemerlang ⭐</span>';
+            else if (totalAvg <= 40) statusBadge = '<span class="badge badge-yellow">Baik 👍</span>';
+            else statusBadge = '<span class="badge badge-red">Perlu Penambahbaikan ⚠️</span>';
+            
+            reportHtml += `
+                <tr>
+                    <td><strong>${porter.name}</strong></td>
+                    <td>${porter.completedJobs}</td>
+                    <td>${porter.avgResponseToAccept} min</td>
+                    <td>${porter.avgDuration} min</td>
+                    <td>${statusBadge}</td>
+                </tr>
+            `;
+        });
+        
+        reportHtml += `
+                </tbody>
+            </table>
+            <h4 style="margin-top: 20px;"><i class="fas fa-chart-bar"></i> Laporan Masa Tindakan Terperinci</h4>
+            <div style="max-height: 400px; overflow-y:auto;">
+                <table style="width:100%;">
+                    <thead>
+                        <tr style="background:#f8f9fa;">
+                            <th>Tarikh</th>
+                            <th>Pesakit</th>
+                            <th>Porter</th>
+                            <th>Masa Dihantar</th>
+                            <th>Masa Diterima</th>
+                            <th>Masa Selesai</th>
+                            <th>Masa (Hantar → Accept)</th>
+                            <th>Masa (Accept → Selesai)</th>
+                          <tr>
+                    </thead>
+                    <tbody>
+        `;
+        
+        const sortedJobs = filtered.sort((a, b) => {
+            const dateA = parseDateTime(b.createdAt) || new Date(0);
+            const dateB = parseDateTime(a.createdAt) || new Date(0);
+            return dateA - dateB;
+        });
+        
+        sortedJobs.forEach(job => {
+            const responseTime = job.responseToAcceptMinutes ? job.responseToAcceptMinutes + ' min' : '-';
+            const duration = job.durationMinutes ? job.durationMinutes + ' min' : '-';
+            reportHtml += `
+                <tr>
+                    <td>${job.createdAt || '-'}</td>
+                    <td>${job.patient || '-'}</td>
+                    <td>${job.acceptedByName || '-'}</td>
+                    <td>${job.createdAt || '-'}</td>
+                    <td>${job.acceptedAt || '-'}</td>
+                    <td>${job.completedAt || '-'}</td>
+                    <td><strong>${responseTime}</strong></td>
+                    <td><strong>${duration}</strong></td>
+                </tr>
+            `;
+        });
+        
+        reportHtml += `
+                    </tbody>
+                </table>
+            </div>
+        `;
+        
+        const reportCard = document.getElementById('porterReportCard');
+        const reportContent = document.getElementById('porterDetailedReport');
+        if (reportCard && reportContent) {
+            reportCard.style.display = 'block';
+            reportContent.innerHTML = reportHtml;
+            reportCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }
+    
+    function applyFilterAndDisplay() {
+        const filtered = filterJobs();
+        const container = document.getElementById('filteredReportContent');
+        if (filtered.length === 0) { container.innerHTML = '<div class="text-muted" style="padding:20px; text-align:center;">✨ Tiada data yang sepadan</div>'; return; }
+        container.innerHTML = `<table style="width:100%;"><thead><tr><th>Priority</th><th>MRN</th><th>Pesakit</th><th>Pemohon</th><th>Zon</th><th>Destinasi</th><th>Status</th><th>Porter</th><th>Tarikh</th><th>Tindakan</th></tr></thead><tbody>${filtered.map(job => {
+            const priorityInfo = getPriorityInfo(job.priorityLevel || 1);
+            return `<tr>
+                <td><span class="badge ${priorityInfo.color}">${priorityInfo.label}</span></td>
+                <td>${job.mrn || '-'}</td>
+                <td>${job.patient}</td>
+                <td>${job.requesterName || job.createdByName || '-'}</td>
+                <td><span class="badge ${getZoneColor(job.edZone)}">${job.edZone}</span></td>
+                <td>${job.destinationsStr || '-'}</td>
+                <td><span class="badge ${job.status==='pending'?'badge-pending':job.status==='accepted'?'badge-active':'badge-completed'}">${job.status}</span></td>
+                <td>${job.acceptedByName || '-'}</td>
+                <td>${job.createdAt || '-'}</td>
+                <td><button class="btn-danger btn-sm delete-job-btn" data-id="${job.id}" style="padding:4px 8px; font-size:11px;"><i class="fas fa-trash"></i> Delete</button></td>
+            </tr>`;
+        }).join('')}</tbody></table><div class="text-small" style="margin-top:16px;"><strong>Jumlah: ${filtered.length}</strong></div>`;
+        
+        document.querySelectorAll('.delete-job-btn').forEach(btn => {
+            btn.onclick = () => deleteJob(btn.dataset.id);
+        });
+    }
+    
+    function downloadExcel() {
+        const filtered = filterJobs();
+        const headers = ["Priority","MRN","Pesakit","Pemohon","Zon ED","Destinasi","Kaedah","Pengiring","Status","Porter","Dihantar","Accept","Selesai","Duration(Accept->Selesai)","Response Time(Hantar->Accept)"];
+        const rows = filtered.map(job => {
+            const priorityInfo = getPriorityInfo(job.priorityLevel || 1);
+            return [priorityInfo.label, job.mrn, job.patient, job.requesterName || job.createdByName, job.edZone, job.destinationsStr, job.transportMethod, job.escort, job.status, job.acceptedByName, job.createdAt, job.acceptedAt, job.completedAt, job.durationMinutes, job.responseToAcceptMinutes];
+        });
+        const csvContent = [headers, ...rows].map(row => row.map(cell => `"${String(cell||'').replace(/"/g, '""')}"`).join(",")).join("\n");
+        const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = `eporter_report_${new Date().toISOString().slice(0,19)}.csv`; link.click();
+    }
+    
+    function printReport() {
+        const filtered = filterJobs();
+        const printDiv = document.getElementById('printSection');
+        const printContent = document.getElementById('printContent');
+        document.getElementById('printDate').innerText = new Date().toLocaleString('ms-MY');
+        printContent.innerHTML = `<h4>Ringkasan Laporan</h4><table border="1" cellpadding="8" style="width:100%; border-collapse:collapse;"><thead><tr><th>Priority</th><th>MRN</th><th>Pesakit</th><th>Pemohon</th><th>Zon</th><th>Destinasi</th><th>Status</th><th>Porter</th><th>Tarikh</th></tr></thead><tbody>${filtered.map(job => {
+            const priorityInfo = getPriorityInfo(job.priorityLevel || 1);
+            return `<tr><td>${priorityInfo.label}</td><td>${job.mrn}</td><td>${job.patient}</td><td>${job.requesterName || job.createdByName}</td><td>${job.edZone}</td><td>${job.destinationsStr}</td><td>${job.status}</td><td>${job.acceptedByName||'-'}</td><td>${job.createdAt}</td></tr>`;
+        }).join('')}</tbody></table><p><strong>Jumlah: ${filtered.length}</strong></p><p><small>Dicetak: ${new Date().toLocaleString()}</small></p>`;
+        printDiv.style.display = 'block'; window.print(); printDiv.style.display = 'none';
+    }
+
+    function renderShiftReports() {
+        const today = new Date();
+        const todayStr = today.toISOString().split('T')[0];
+        
+        // Get today's date in Malay format
+        const todayFormatted = getFormattedDateWithDay(today);
+        
+        // Update shift date displays
+        document.getElementById('shiftPagiDate').innerHTML = `<small>📅 ${todayFormatted}</small>`;
+        document.getElementById('shiftPetangDate').innerHTML = `<small>📅 ${todayFormatted}</small>`;
+        document.getElementById('shiftMalamDate').innerHTML = `<small>📅 ${todayFormatted} (Bermula 9pm)</small>`;
+        
+        // Group jobs by shift with proper date handling
+        const shiftGroups = { 'Pagi': { jobs: [], total: 0, pending: 0, completed: 0 }, 
+                              'Petang': { jobs: [], total: 0, pending: 0, completed: 0 }, 
+                              'Malam': { jobs: [], total: 0, pending: 0, completed: 0 } };
+        
+        const porterShiftStats = {};
+        
+        jobs.forEach(job => {
+            const shiftInfo = getShiftInfoWithDate(job.createdAt);
+            const shift = shiftInfo.shift;
+            const shiftDate = shiftInfo.shiftDate;
+            
+            // Only show today's shifts
+            if (shift !== 'Tiada' && shiftDate && shiftDate.toDateString() === today.toDateString()) {
+                if (shiftGroups[shift]) { 
+                    shiftGroups[shift].jobs.push(job); 
+                    shiftGroups[shift].total++; 
+                    if (job.status === 'pending') shiftGroups[shift].pending++; 
+                    if (job.status === 'completed') shiftGroups[shift].completed++; 
+                }
+            }
+            
+            if (job.acceptedAt && job.acceptedByName) { 
+                const acceptShiftInfo = getShiftInfoWithDate(job.acceptedAt);
+                const acceptShift = acceptShiftInfo.shift;
+                if (acceptShift !== 'Tiada') {
+                    const key = `${acceptShift}|${job.acceptedByName}`; 
+                    if (!porterShiftStats[key]) porterShiftStats[key] = { shift: acceptShift, porter: job.acceptedByName, count: 0 }; 
+                    porterShiftStats[key].count++; 
+                }
+            }
+        });
+        
+        document.getElementById('shiftPagiCount').innerHTML = shiftGroups['Pagi'].total;
+        document.getElementById('shiftPetangCount').innerHTML = shiftGroups['Petang'].total;
+        document.getElementById('shiftMalamCount').innerHTML = shiftGroups['Malam'].total;
+        
+        // Render shift reports
+        for (const [shiftKey, group] of Object.entries(shiftGroups)) {
+            const reportDiv = document.getElementById(`shift${shiftKey.charAt(0).toUpperCase() + shiftKey.slice(1)}Report`);
+            if (reportDiv) {
+                if (group.total === 0) {
+                    reportDiv.innerHTML = `<div class="shift-card shift-${shiftKey === 'Pagi' ? 'pagi' : shiftKey === 'Petang' ? 'petang' : 'malam'}">
+                        <strong>📊 Statistik:</strong> Total: 0 | ✅ Selesai: 0 | ⏳ Pending: 0
+                        <div class="text-small" style="margin-top:10px;">Tiada tugasan untuk shift ${shiftKey} hari ini</div>
+                    </div>`;
+                } else {
+                    reportDiv.innerHTML = `<div class="shift-card shift-${shiftKey === 'Pagi' ? 'pagi' : shiftKey === 'Petang' ? 'petang' : 'malam'}">
+                        <strong>📊 Statistik:</strong> Total: ${group.total} | ✅ Selesai: ${group.completed} | ⏳ Pending: ${group.pending}
+                    </div>${group.jobs.slice(0,15).map(j => {
+                        const priorityInfo = getPriorityInfo(j.priorityLevel || 1);
+                        return `<div class="job-item"><strong>${j.patient}</strong> (${j.mrn})<br>
+                        <span class="badge ${priorityInfo.color}">${priorityInfo.label}</span><br>
+                        Pemohon: ${j.requesterName || j.createdByName}<br>
+                        Status: <span class="badge ${j.status==='pending'?'badge-pending':j.status==='accepted'?'badge-active':'badge-completed'}">${j.status}</span>
+                        ${j.acceptedByName ? `<br>Porter: ${j.acceptedByName}` : ''}<br>
+                        <small>${j.createdAt}</small></div>`;
+                    }).join('')}`;
+                }
+            }
+        }
+        
+        const pendingJobs = jobs.filter(j => {
+            const shiftInfo = getShiftInfoWithDate(j.createdAt);
+            return j.status !== 'completed' && shiftInfo.shiftDate && shiftInfo.shiftDate.toDateString() === today.toDateString();
+        });
+        document.getElementById('pendingJobsReport').innerHTML = pendingJobs.map(j => {
+            const priorityInfo = getPriorityInfo(j.priorityLevel || 1);
+            return `<div class="job-item"><strong>${j.patient}</strong> (${j.mrn})<br>
+            Pemohon: ${j.requesterName || j.createdByName}<br>
+            Zon: <span class="badge ${getZoneColor(j.edZone)}">${j.edZone}</span><br>
+            <span class="badge ${priorityInfo.color}">${priorityInfo.label}</span><br>
+            Destinasi: ${j.destinationsStr}<br>
+            Status: <span class="badge ${j.status==='pending'?'badge-pending':'badge-active'}">${j.status === 'pending' ? 'Pending' : 'Dalam Proses'}</span>
+            ${j.acceptedByName ? `<br>Porter: ${j.acceptedByName}` : ''}<br>
+            <small>${j.createdAt}</small></div>`;
+        }).join('') || '<div class="text-muted">✨ Tiada kes pending untuk hari ini</div>';
+        
+        const porterList = Object.values(porterShiftStats).sort((a,b) => b.count - a.count);
+        document.getElementById('porterPerformanceReport').innerHTML = porterList.map(p => `<div class="job-item"><strong>👤 ${p.porter}</strong><br>Shift: ${p.shift}<br><i class="fas fa-check-circle"></i> Jumlah: ${p.count}</div>`).join('') || '<div class="text-muted">Tiada data prestasi porter</div>';
+    }
+    
+    function renderAllJobsForAdmin() {
+        const container = document.getElementById('allJobsList');
+        if (!container) return;
+        
+        if (jobs.length === 0) {
+            container.innerHTML = '<div class="text-muted" style="padding:20px; text-align:center;">✨ Tiada tugasan</div>';
+            return;
+        }
+        
+        const sortedJobs = sortJobsByPriority(jobs);
+        
+        container.innerHTML = sortedJobs.map(job => {
+            const priorityInfo = getPriorityInfo(job.priorityLevel || 1);
+            const responseTime = job.responseToAcceptMinutes ? `${job.responseToAcceptMinutes} min` : '-';
+            return `
+            <div class="job-item">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap;">
+                    <div>
+                        <strong>👤 ${job.patient}</strong> (${job.mrn})<br>
+                        <span class="badge ${priorityInfo.color}">${priorityInfo.label}</span>
+                        <span class="badge ${getZoneColor(job.edZone)}">${job.edZone}</span>
+                        <span class="badge ${job.status==='pending'?'badge-pending':job.status==='accepted'?'badge-active':'badge-completed'}">${job.status}</span><br>
+                        👤 Pemohon: ${job.requesterName || job.createdByName}<br>
+                        🚑 Destinasi: ${job.destinationsStr}<br>
+                        ♿ ${job.transportMethod} | 👥 ${job.escort}<br>
+                        <small>📅 Dihantar: ${job.createdAt}</small><br>
+                        ${job.acceptedByName ? `<small>✅ Diterima oleh: ${job.acceptedByName} pada ${job.acceptedAt} (Response: ${responseTime})</small><br>` : ''}
+                        ${job.completedAt ? `<small>🏁 Selesai: ${job.completedAt} ${job.durationMinutes ? `(⏱️ ${job.durationMinutes} minit)` : ''}</small>` : ''}
+                    </div>
+                    <button class="btn-danger btn-sm delete-job-btn-admin" data-id="${job.id}" style="padding:6px 12px; margin-top:5px;"><i class="fas fa-trash"></i> Delete</button>
+                </div>
+            </div>`;
+        }).join('');
+        
+        document.querySelectorAll('.delete-job-btn-admin').forEach(btn => {
+            btn.onclick = () => deleteJob(btn.dataset.id);
+        });
+    }
+
+    function renderAdminDashboard() {
+        const pending = jobs.filter(j => j.status === 'pending').length;
+        const accepted = jobs.filter(j => j.status === 'accepted').length;
+        const completed = jobs.filter(j => j.status === 'completed').length;
+        const statsDiv = document.getElementById('adminStats');
+        if (statsDiv) statsDiv.innerHTML = `<strong>⏳ Pending:</strong> ${pending} | <strong>🚶 Dalam Proses:</strong> ${accepted} | <strong>✅ Selesai:</strong> ${completed} | <strong>📊 Jumlah:</strong> ${jobs.length}`;
+        
+        const ctx = document.getElementById('adminStatusChart');
+        if (ctx) {
+            const context = ctx.getContext('2d');
+            if (chartAdminStatus) chartAdminStatus.destroy();
+            chartAdminStatus = new Chart(context, { type: 'line', data: { labels: ['Pending', 'Proses', 'Selesai'], datasets: [{ label: 'Tugasan', data: [pending, accepted, completed], borderColor: '#c0392b', fill: true }] } });
+        }
+        
+        // Set default date for hourly chart to today
+        const today = new Date().toISOString().split('T')[0];
+        const hourlyDateInput = document.getElementById('hourlyChartDate');
+        if (hourlyDateInput && !hourlyDateInput.value) {
+            hourlyDateInput.value = today;
+        }
+        updateHourlyChart();
+        
+        // Set default date range for monthly chart
+        const endDate = new Date();
+        const startDate = new Date();
+        startDate.setDate(endDate.getDate() - 30);
+        const startDateInput = document.getElementById('monthlyStartDate');
+        const endDateInput = document.getElementById('monthlyEndDate');
+        if (startDateInput && !startDateInput.value) startDateInput.value = startDate.toISOString().split('T')[0];
+        if (endDateInput && !endDateInput.value) endDateInput.value = endDate.toISOString().split('T')[0];
+        updateMonthlyChart();
+        
+        renderShiftReports();
+        renderAllJobsForAdmin();
+        
+        const porterSelect = document.getElementById('filterPorter');
+        if (porterSelect) { 
+            const uniquePorters = [...new Set(jobs.filter(j=>j.acceptedBy).map(j=>j.acceptedBy))]; 
+            porterSelect.innerHTML = '<option value="all">Semua Porter</option>'; 
+            uniquePorters.forEach(p => { 
+                const pu = users.find(u=>u.username===p); 
+                porterSelect.innerHTML += `<option value="${p}">${pu ? pu.name : p}</option>`; 
+            }); 
+        }
+    }
+
+    function renderAdminUsers() {
+        const container = document.getElementById('userList');
+        if (!container) return;
+        const nonAdmin = users.filter(u => u.role !== 'admin');
+        container.innerHTML = nonAdmin.map(u => `<div style="display:flex; justify-content:space-between; margin-bottom:12px; align-items:center;"><div><strong>${u.name}</strong> <span style="background:#eef2f6; padding:2px 8px; border-radius:20px;">${u.role}</span><br><span style="font-size:11px;">👤 ${u.username} | 🔑 ${u.password}</span></div><button class="deleteUserBtn" data-id="${u.id}" style="background:#dc3545; border:none; border-radius:20px; padding:5px 12px; color:white;">Hapus</button></div>`).join('');
+        document.querySelectorAll('.deleteUserBtn').forEach(btn => { btn.onclick = async () => { if (confirm("Hapus?")) { await deleteUser(btn.dataset.id); renderAdminUsers(); } }; });
+    }
+
+    // NEW: Render user history with filter by status (HIDE berdasarkan status)
+    function renderUserHistory() {
+        const filterValue = document.getElementById('historyStatusFilter') ? document.getElementById('historyStatusFilter').value : 'all';
+        
+        let myJobs = jobs.filter(j => j.createdBy === currentUser.id);
+        
+        // Apply filter based on selected status
+        if (filterValue !== 'all') {
+            myJobs = myJobs.filter(j => j.status === filterValue);
+        }
+        
+        const container = document.getElementById('userHistoryList');
+        const filterInfo = document.getElementById('historyFilterInfo');
+        
+        if (!container) return;
+        
+        // Update filter info text
+        if (filterInfo) {
+            if (filterValue === 'all') filterInfo.innerHTML = 'Menunjukkan semua permohonan';
+            else if (filterValue === 'pending') filterInfo.innerHTML = 'Menunjukkan permohonan yang masih <strong>pending</strong> sahaja';
+            else if (filterValue === 'accepted') filterInfo.innerHTML = 'Menunjukkan permohonan yang sedang <strong>dalam proses</strong> sahaja';
+            else if (filterValue === 'completed') filterInfo.innerHTML = 'Menunjukkan permohonan yang telah <strong>selesai (tersembunyi)</strong>';
+        }
+        
+        if (myJobs.length === 0) {
+            let message = 'Tiada permohonan';
+            if (filterValue === 'pending') message = 'Tiada permohonan pending';
+            else if (filterValue === 'accepted') message = 'Tiada permohonan dalam proses';
+            else if (filterValue === 'completed') message = 'Tiada permohonan selesai';
+            container.innerHTML = `<div class="text-muted">${message}</div>`;
+            return;
+        }
+        
+        container.innerHTML = myJobs.map(j => {
+            const priorityInfo = getPriorityInfo(j.priorityLevel || 1);
+            const canEdit = j.status === 'pending';
+            const canDelete = j.status === 'pending';
+            
+            return `<div class="job-item">
+                <strong>👤 ${j.patient}</strong> (${j.mrn})<br>
+                <span class="badge ${priorityInfo.color}">${priorityInfo.label}</span>
+                <span class="badge ${getZoneColor(j.edZone)}">${j.edZone}</span><br>
+                🚑 Destinasi: ${j.destinationsStr}<br>
+                ♿ ${j.transportMethod} | 👥 ${j.escort}<br>
+                <small>📅 Dihantar: ${j.createdAt}</small><br>
+                Status: <span class="badge ${j.status==='pending'?'badge-pending':j.status==='accepted'?'badge-active':'badge-completed'}">${j.status}</span>
+                ${j.acceptedByName ? `<br><small>✅ Porter: ${j.acceptedByName}</small>` : ''}
+                ${!canEdit && j.status !== 'pending' ? `<br><small class="text-small" style="color:#dc3545;">⚠️ Permohonan sedang diproses, tidak boleh diubah/batal</small>` : ''}
+                <div class="history-actions">
+                    ${canEdit ? `<button class="btn-edit edit-job-btn" data-id="${j.id}"><i class="fas fa-edit"></i> Edit</button>` : ''}
+                    ${canDelete ? `<button class="btn-delete-history delete-job-user-btn" data-id="${j.id}"><i class="fas fa-trash"></i> Batal</button>` : ''}
+                </div>
+            </div>`;
+        }).join('');
+        
+        // Bind edit buttons
+        document.querySelectorAll('.edit-job-btn').forEach(btn => {
+            btn.onclick = () => openEditModal(btn.dataset.id);
+        });
+        
+        // Bind delete buttons for user
+        document.querySelectorAll('.delete-job-user-btn').forEach(btn => {
+            btn.onclick = () => deleteJobByUser(btn.dataset.id);
+        });
+    }
+    
+    // NEW: Open edit modal with job data
+    function openEditModal(jobId) {
+        const job = jobs.find(j => j.id === jobId);
+        if (!job || job.status !== 'pending') {
+            alert("Permohonan ini tidak boleh diedit kerana sudah diproses.");
+            return;
+        }
+        
+        // Populate modal fields
+        document.getElementById('editJobId').value = job.id;
+        document.getElementById('editRequesterName').value = job.requesterName || '';
+        document.getElementById('editMrn').value = job.mrn || '';
+        document.getElementById('editPatientName').value = job.patient || '';
+        document.getElementById('editPriorityLevel').value = job.priorityLevel || 1;
+        document.getElementById('editEdZone').value = job.edZone || '';
+        document.getElementById('editTransportMethod').value = job.transportMethod || 'Wheel Chair';
+        document.getElementById('editEscort').value = job.escort || 'Ada';
+        document.getElementById('editDestinations').value = job.destinationsStr || '';
+        document.getElementById('editNotes').value = job.notes || '';
+        
+        // Show modal
+        const modal = document.getElementById('editJobModal');
+        if (modal) modal.style.display = 'flex';
+    }
+    
+    // NEW: Handle edit form submission
+    async function handleEditJobSubmit(e) {
+        e.preventDefault();
+        
+        const jobId = document.getElementById('editJobId').value;
+        const job = jobs.find(j => j.id === jobId);
+        
+        if (!job || job.status !== 'pending') {
+            alert("Permohonan ini tidak boleh diedit kerana sudah diproses.");
+            closeEditModal();
+            return;
+        }
+        
+        const updatedJob = {
+            ...job,
+            requesterName: document.getElementById('editRequesterName').value.trim(),
+            mrn: document.getElementById('editMrn').value.trim(),
+            patient: document.getElementById('editPatientName').value.trim(),
+            priorityLevel: parseInt(document.getElementById('editPriorityLevel').value),
+            edZone: document.getElementById('editEdZone').value,
+            transportMethod: document.getElementById('editTransportMethod').value,
+            escort: document.getElementById('editEscort').value,
+            destinationsStr: document.getElementById('editDestinations').value.trim(),
+            notes: document.getElementById('editNotes').value
+        };
+        
+        if (!updatedJob.requesterName || !updatedJob.mrn || !updatedJob.patient || !updatedJob.edZone) {
+            alert("Sila lengkapkan semua maklumat yang diperlukan.");
+            return;
+        }
+        
+        if (!updatedJob.destinationsStr) {
+            alert("Sila masukkan destinasi.");
+            return;
+        }
+        
+        await updateJob(updatedJob);
+        closeEditModal();
+    }
+    
+    function closeEditModal() {
+        const modal = document.getElementById('editJobModal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    function renderPorterJobs() {
+        const pendingJobsUnsorted = jobs.filter(j => j.status === 'pending');
+        const sortedPendingJobs = sortJobsByPriority(pendingJobsUnsorted);
+        
+        const myAccepted = jobs.filter(j => j.status === 'accepted' && j.acceptedBy === currentUser.username);
+        
+        const pendingContainer = document.getElementById('pendingJobsList');
+        if (pendingContainer) {
+            pendingContainer.innerHTML = sortedPendingJobs.map(j => {
+                const priorityInfo = getPriorityInfo(j.priorityLevel || 1);
+                return `<div class="job-item">
+                    <strong>👤 ${j.patient}</strong> (${j.mrn})<br>
+                    <span class="badge ${priorityInfo.color}">${priorityInfo.label}</span>
+                    <span class="badge ${getZoneColor(j.edZone)}">${j.edZone}</span><br>
+                    🚑 ${j.destinationsStr}<br>
+                    ♿ ${j.transportMethod} | 👥 ${j.escort}<br>
+                    📅 ${j.createdAt}<br>
+                    <div style="background:#e8f4fd; padding:4px 8px; border-radius:12px; margin:8px 0;">
+                        <i class="fas fa-user-md"></i> Pemohon: ${j.requesterName || j.createdByName}
+                    </div>
+                    <button class="btn-primary acceptBtn" data-id="${j.id}"><i class="fas fa-check"></i> Accept Job</button>
+                </div>`;
+            }).join('') || '<div class="text-muted">✨ Tiada tugasan pending</div>';
+        }
+        
+        const acceptedContainer = document.getElementById('acceptedJobsList');
+        if (acceptedContainer) {
+            acceptedContainer.innerHTML = myAccepted.map(j => {
+                const priorityInfo = getPriorityInfo(j.priorityLevel || 1);
+                return `<div class="job-item">
+                    <strong>👤 ${j.patient}</strong> (${j.mrn})<br>
+                    <span class="badge ${priorityInfo.color}">${priorityInfo.label}</span>
+                    <span class="badge ${getZoneColor(j.edZone)}">${j.edZone}</span><br>
+                    🚑 ${j.destinationsStr}<br>
+                    ♿ ${j.transportMethod} | 👥 ${j.escort}<br>
+                    ✅ Diterima: ${j.acceptedAt}<br>
+                    <div><i class="fas fa-user-md"></i> Pemohon: ${j.requesterName || j.createdByName}</div>
+                    <div class="job-actions">
+                        <button class="btn-success completeBtn" data-id="${j.id}"><i class="fas fa-flag-checkered"></i> Complete Job</button>
+                        <button class="btn-warning rejectBtn" data-id="${j.id}" style="background:#fd7e14;"><i class="fas fa-times"></i> Reject Job</button>
+                    </div>
+                </div>`;
+            }).join('') || '<div class="text-muted">Tiada tugasan dalam proses</div>';
+        }
+        
+        document.querySelectorAll('.acceptBtn').forEach(btn => { btn.onclick = async () => { await acceptJob(btn.dataset.id, currentUser.username, currentUser.name); renderAll(); }; });
+        document.querySelectorAll('.completeBtn').forEach(btn => { btn.onclick = async () => { await completeJob(btn.dataset.id, currentUser.username); renderAll(); }; });
+        document.querySelectorAll('.rejectBtn').forEach(btn => { btn.onclick = async () => { await rejectJob(btn.dataset.id, currentUser.username); renderAll(); }; });
+    }
+
+    function renderPorterStats() {
+        const completed = jobs.filter(j => j.status === 'completed' && j.acceptedBy === currentUser.username).length;
+        const active = jobs.filter(j => j.status === 'accepted' && j.acceptedBy === currentUser.username).length;
+        const statsContainer = document.getElementById('porterStats');
+        if (statsContainer) {
+            statsContainer.innerHTML = `<div style="text-align:center;"><i class="fas fa-tasks fa-2x"></i><br><strong style="font-size:32px;">${completed}</strong><br>Selesai<br><br><i class="fas fa-spinner fa-2x"></i><br><strong style="font-size:32px;">${active}</strong><br>Aktif</div>`;
+        }
+    }
+
+    function renderPorterHistory() {
+        const myHistory = jobs.filter(j => j.acceptedBy === currentUser.username && j.status === 'completed');
+        const historyContainer = document.getElementById('porterHistoryList');
+        if (historyContainer) {
+            historyContainer.innerHTML = myHistory.slice(0,15).map(j => {
+                const priorityInfo = getPriorityInfo(j.priorityLevel || 1);
+                return `<div class="job-item">👤 ${j.patient} (${j.mrn})<br><span class="badge ${priorityInfo.color}">${priorityInfo.label}</span><br><span class="badge ${getZoneColor(j.edZone)}">${j.edZone}</span><br>🚑 ${j.destinationsStr}<br><small>Pemohon: ${j.requesterName || j.createdByName}</small><br><small>Selesai: ${j.completedAt}</small>${j.durationMinutes?`<br><small>⏱️ ${j.durationMinutes} minit</small>`:''}</div>`;
+            }).join('') || '<div class="text-muted">Belum ada tugasan</div>';
+        }
+    }
+
+    async function renderAll() {
+        if (!currentUser) return;
+        
+        const userDisplay = document.getElementById('currentUserDisplay');
+        if (userDisplay) userDisplay.innerHTML = `<i class="fas fa-user-circle"></i> ${currentUser.name} (${currentUser.role})`;
+        
+        const adminPanel = document.getElementById('adminPanel');
+        const userPanel = document.getElementById('userPanel');
+        const porterPanel = document.getElementById('porterPanel');
+        
+        if (currentUser.role === 'admin') {
+            if (adminPanel) adminPanel.style.display = 'block';
+            if (userPanel) userPanel.style.display = 'none';
+            if (porterPanel) porterPanel.style.display = 'none';
+            renderAdminDashboard(); 
+            renderAdminUsers();
+        } else if (currentUser.role === 'user') {
+            if (adminPanel) adminPanel.style.display = 'none';
+            if (userPanel) userPanel.style.display = 'block';
+            if (porterPanel) porterPanel.style.display = 'none';
+            renderUserHistory(); 
+            initDestinationModal();
+            
+            // Bind history filter change event
+            const historyFilter = document.getElementById('historyStatusFilter');
+            if (historyFilter) {
+                // Remove existing listener to avoid duplicates
+                const newFilter = historyFilter.cloneNode(true);
+                historyFilter.parentNode.replaceChild(newFilter, historyFilter);
+                newFilter.onchange = () => renderUserHistory();
+            }
+        } else if (currentUser.role === 'porter') {
+            if (adminPanel) adminPanel.style.display = 'none';
+            if (userPanel) userPanel.style.display = 'none';
+            if (porterPanel) porterPanel.style.display = 'block';
+            const porterNameDisplay = document.getElementById('porterNameDisplay');
+            if (porterNameDisplay) porterNameDisplay.innerHTML = currentUser.name;
+            renderPorterJobs(); 
+            renderPorterStats(); 
+            renderPorterHistory();
+        }
+    }
+
+    function initDestinationModal() {
+        const modal = document.getElementById('destinationModal');
+        const addBtn = document.getElementById('addDestinationBtn');
+        const confirmBtn = document.getElementById('modalConfirmBtn');
+        const cancelBtn = document.getElementById('modalCancelBtn');
+        const destType = document.getElementById('modalDestType');
+        const wardGroup = document.getElementById('modalWardGroup');
+        const otherGroup = document.getElementById('modalOtherGroup');
+        
+        if (addBtn) addBtn.onclick = () => { if (modal) modal.style.display = 'flex'; };
+        if (destType) {
+            destType.onchange = function() { 
+                if (wardGroup) wardGroup.style.display = this.value === 'Wad' ? 'block' : 'none';
+                if (otherGroup) otherGroup.style.display = this.value === 'Lain-lain' ? 'block' : 'none';
+            };
+        }
+        if (confirmBtn) {
+            confirmBtn.onclick = () => {
+                const type = destType.value;
+                let destination = { type: type };
+                if (type === 'Wad') { 
+                    const wardSelect = document.getElementById('modalWardSelect');
+                    const ward = wardSelect ? wardSelect.value : '';
+                    if (!ward) { alert('Pilih wad'); return; } 
+                    destination.ward = ward; 
+                } else if (type === 'Lain-lain') {
+                    const otherInput = document.getElementById('modalOtherInput');
+                    const other = otherInput ? otherInput.value.trim() : '';
+                    if (!other) { alert('Nyatakan destinasi lain'); return; }
+                    destination.other = other;
+                }
+                tempDestinations.push(destination); 
+                updateDestinationsDisplay(); 
+                if (modal) modal.style.display = 'none';
+                if (destType) destType.value = 'Wad';
+                if (wardGroup) wardGroup.style.display = 'block';
+                if (otherGroup) otherGroup.style.display = 'none';
+                const modalWardSelect = document.getElementById('modalWardSelect');
+                if (modalWardSelect) modalWardSelect.value = '';
+                const modalOtherInput = document.getElementById('modalOtherInput');
+                if (modalOtherInput) modalOtherInput.value = '';
+            };
+        }
+        if (cancelBtn) cancelBtn.onclick = () => { if (modal) modal.style.display = 'none'; };
+        if (modal) modal.onclick = (e) => { if (e.target === modal) modal.style.display = 'none'; };
+    }
+    
+    function updateDestinationsDisplay() {
+        const container = document.getElementById('selectedDestinations');
+        if (!container) return;
+        if (tempDestinations.length === 0) { 
+            container.innerHTML = '<div class="text-small" style="color:#999;">Klik "Tambah Destinasi"</div>'; 
+        } else { 
+            container.innerHTML = tempDestinations.map((dest, idx) => `<div class="dest-item">${dest.type === 'Wad' ? `🏥 Wad ${dest.ward}` : (dest.type === 'Lain-lain' ? `📝 ${dest.other}` : `🏥 ${dest.type}`)}<button type="button" class="remove-dest" data-idx="${idx}"><i class="fas fa-times-circle"></i></button></div>`).join(''); 
+            document.querySelectorAll('.remove-dest').forEach(btn => { 
+                btn.onclick = () => { 
+                    tempDestinations.splice(parseInt(btn.dataset.idx), 1); 
+                    updateDestinationsDisplay(); 
+                }; 
+            }); 
+        }
+    }
+
+    function bindEvents() {
+        const logoutBtn = document.getElementById('logoutBtn');
+        if (logoutBtn) {
+            const newLogoutBtn = logoutBtn.cloneNode(true);
+            logoutBtn.parentNode.replaceChild(newLogoutBtn, logoutBtn);
+            newLogoutBtn.onclick = function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                logoutUser();
+                return false;
+            };
+        }
+        
+        // Bind hourly chart update button
+        const updateHourlyBtn = document.getElementById('updateHourlyChartBtn');
+        if (updateHourlyBtn) {
+            updateHourlyBtn.onclick = () => updateHourlyChart();
+        }
+        
+        // Bind monthly chart update buttons
+        const updateMonthlyBtn = document.getElementById('updateMonthlyChartBtn');
+        if (updateMonthlyBtn) {
+            updateMonthlyBtn.onclick = () => updateMonthlyChart();
+        }
+        
+        const resetMonthlyBtn = document.getElementById('resetMonthlyChartBtn');
+        if (resetMonthlyBtn) {
+            resetMonthlyBtn.onclick = () => {
+                const end = new Date();
+                const start = new Date();
+                start.setDate(end.getDate() - 30);
+                document.getElementById('monthlyStartDate').value = start.toISOString().split('T')[0];
+                document.getElementById('monthlyEndDate').value = end.toISOString().split('T')[0];
+                updateMonthlyChart();
+            };
+        }
+        
+        // Bind edit modal events
+        const closeModalBtn = document.getElementById('closeEditModalBtn');
+        if (closeModalBtn) closeModalBtn.onclick = closeEditModal;
+        
+        const cancelEditBtn = document.getElementById('cancelEditBtn');
+        if (cancelEditBtn) cancelEditBtn.onclick = closeEditModal;
+        
+        const editForm = document.getElementById('editJobForm');
+        if (editForm) editForm.onsubmit = handleEditJobSubmit;
+        
+        // Close modal when clicking outside
+        const editModal = document.getElementById('editJobModal');
+        if (editModal) {
+            editModal.onclick = (e) => {
+                if (e.target === editModal) closeEditModal();
+            };
+        }
+        
+        if (currentUser?.role === 'user') {
+            const requestForm = document.getElementById('requestForm');
+            if (requestForm) {
+                requestForm.onsubmit = async (e) => {
+                    e.preventDefault();
+                    
+                    const requesterName = document.getElementById('requesterName').value.trim();
+                    const mrn = document.getElementById('mrn').value.trim();
+                    const patient = document.getElementById('patientName').value.trim();
+                    const priorityLevel = document.getElementById('priorityLevel').value;
+                    const edZone = document.getElementById('edZone').value;
+                    const transportMethod = document.getElementById('transportMethod').value;
+                    const escort = document.getElementById('escort').value;
+                    const notes = document.getElementById('notes').value;
+                    
+                    if (!requesterName || !mrn || !patient || !priorityLevel || !edZone || !transportMethod || !escort) { 
+                        const userMsg = document.getElementById('userMsg');
+                        if (userMsg) userMsg.innerHTML = "<span style='color:red;'>Lengkapkan semua maklumat!</span>"; 
+                        return; 
+                    }
+                    if (tempDestinations.length === 0) { 
+                        const userMsg = document.getElementById('userMsg');
+                        if (userMsg) userMsg.innerHTML = "<span style='color:red;'>Tambah destinasi!</span>"; 
+                        return; 
+                    }
+                    
+                    const userMsg = document.getElementById('userMsg');
+                    if (userMsg) userMsg.innerHTML = "<span style='color:blue;'>Sedang menghantar...</span>";
+                    
+                    const newJob = await createJob(mrn, patient, edZone, transportMethod, escort, [...tempDestinations], notes, currentUser.id, currentUser.name, priorityLevel, requesterName);
+                    if (newJob) {
+                        const requestFormElement = document.getElementById('requestForm');
+                        if (requestFormElement) requestFormElement.reset();
+                        tempDestinations = []; 
+                        updateDestinationsDisplay();
+                        if (userMsg) userMsg.innerHTML = "<span style='color:green;'>✔ Permohonan berjaya dihantar!</span>";
+                        setTimeout(() => { if (userMsg) userMsg.innerHTML = ""; }, 3000);
+                        renderUserHistory();
+                    }
+                };
+            }
+        }
+        
+        if (currentUser?.role === 'admin') {
+            const applyFilterBtn = document.getElementById('applyFilterBtn');
+            if (applyFilterBtn) applyFilterBtn.onclick = applyFilterAndDisplay;
+            
+            const generatePorterReportBtn = document.getElementById('generatePorterReportBtn');
+            if (generatePorterReportBtn) generatePorterReportBtn.onclick = generatePorterPerformanceReport;
+            
+            const downloadExcelBtn = document.getElementById('downloadExcelBtn');
+            if (downloadExcelBtn) downloadExcelBtn.onclick = downloadExcel;
+            
+            const printReportBtn = document.getElementById('printReportBtn');
+            if (printReportBtn) printReportBtn.onclick = printReport;
+            
+            const resetFilterBtn = document.getElementById('resetFilterBtn');
+            if (resetFilterBtn) resetFilterBtn.onclick = () => { 
+                const filterDate = document.getElementById('filterDate');
+                const filterShift = document.getElementById('filterShift');
+                const filterPorter = document.getElementById('filterPorter');
+                const filterStatus = document.getElementById('filterStatus');
+                if (filterDate) filterDate.value = '';
+                if (filterShift) filterShift.value = 'all';
+                if (filterPorter) filterPorter.value = 'all';
+                if (filterStatus) filterStatus.value = 'all';
+                applyFilterAndDisplay(); 
+            };
+            
+            const clearAllDataBtn = document.getElementById('clearAllDataBtn');
+            if (clearAllDataBtn) clearAllDataBtn.onclick = clearAllData;
+            
+            const addUserBtn = document.getElementById('addUserBtn');
+            if (addUserBtn) addUserBtn.onclick = async () => {
+                const nameInput = document.getElementById('newUserName');
+                const usernameInput = document.getElementById('newUserUsername');
+                const roleSelect = document.getElementById('newUserRole');
+                const addUserResult = document.getElementById('addUserResult');
+                
+                const name = nameInput ? nameInput.value.trim() : '';
+                const username = usernameInput ? usernameInput.value.trim() : '';
+                const role = roleSelect ? roleSelect.value : 'user';
+                
+                if (!name || !username) { 
+                    if (addUserResult) addUserResult.innerHTML = "<span style='color:red;'>Isi nama & username</span>";
+                    return; 
+                }
+                if (users.some(u => u.username === username)) { 
+                    if (addUserResult) addUserResult.innerHTML = "<span style='color:red;'>Username wujud!</span>";
+                    return; 
+                }
+                const newUser = await addUser(name, username, role);
+                if (newUser) {
+                    renderAdminUsers();
+                    if (addUserResult) addUserResult.innerHTML = `<span style='color:green;'>✓ Akaun ${username} (${role}) ditambah! Password: ${newUser.password}</span>`;
+                    if (nameInput) nameInput.value = '';
+                    if (usernameInput) usernameInput.value = '';
+                    setTimeout(() => { if (addUserResult) addUserResult.innerHTML = ""; }, 4000);
+                }
+            };
+            
+            const shiftPerformanceBtn = document.createElement('button');
+            shiftPerformanceBtn.className = 'btn-primary';
+            shiftPerformanceBtn.innerHTML = '<i class="fas fa-chart-simple"></i> Laporan Mengikut Shift';
+            shiftPerformanceBtn.onclick = generateShiftPerformanceReport;
+            
+            const filterButtons = document.querySelector('.filter-buttons');
+            if (filterButtons && !document.getElementById('shiftPerformanceBtn')) {
+                shiftPerformanceBtn.id = 'shiftPerformanceBtn';
+                filterButtons.appendChild(shiftPerformanceBtn);
+            }
+        }
+    }
+
+    function login(username, password, role) {
+        const user = users.find(u => u.username === username && u.password === password && u.role === role);
+        if (user) { 
+            currentUser = user; 
+            sessionStorage.setItem('eporter_current', JSON.stringify({ id: user.id, role: user.role, name: user.name, username: user.username }));
+            return true; 
+        }
+        return false;
+    }
+
+    async function checkAutoLogin() {
+        const stored = sessionStorage.getItem('eporter_current');
+        if (stored) { 
+            try { 
+                const data = JSON.parse(stored); 
+                const userExists = users.find(u => u.id === data.id); 
+                if (userExists) { 
+                    currentUser = userExists; 
+                    return true; 
+                } 
+            } catch(e) {} 
+        }
+        return false;
+    }
+
+    function startAutoSync() {
+        if (syncInterval) clearInterval(syncInterval);
+        syncInterval = setInterval(async () => {
+            if (currentUser && !isSyncing) {
+                await syncAllDataFromSheet();
+                renderAll();
+            }
+        }, 10000);
+    }
+
+    async function init() {
+        showLoading(true);
+        const syncSuccess = await syncAllDataFromSheet();
+        
+        if (syncSuccess) {
+            const autoLogin = await checkAutoLogin();
+            if (autoLogin) {
+                document.getElementById('loginSection').style.display = 'none';
+                document.getElementById('appMain').style.display = 'block';
+                renderAll();
+                bindEvents();
+                startAutoSync();
+                updateSyncStatus('success', 'Ready');
+            } else {
+                document.getElementById('loginSection').style.display = 'flex';
+                document.getElementById('appMain').style.display = 'none';
+                const loginBtn = document.getElementById('loginBtn');
+                if (loginBtn) {
+                    loginBtn.onclick = async () => {
+                        const role = document.getElementById('roleSelect').value;
+                        const username = document.getElementById('usernameInput').value.trim();
+                        const password = document.getElementById('passwordInput').value;
+                        if (login(username, password, role)) { 
+                            location.reload(); 
+                        } else { 
+                            const loginError = document.getElementById('loginError');
+                            if (loginError) loginError.innerText = "Gagal log masuk! Periksa username/password/role"; 
+                        }
+                    };
+                }
+            }
+        } else {
+            alert("Gagal menyambung ke Google Sheets. Sila pastikan URL Web App adalah betul dan Google Apps Script telah di deploy.\n\nURL semasa: " + GOOGLE_SHEETS_URL);
+            document.getElementById('loginSection').style.display = 'flex';
+            document.getElementById('appMain').style.display = 'none';
+        }
+        showLoading(false);
+    }
+    
+    const clearCacheBtn = document.getElementById('clearCacheBtn');
+    if (clearCacheBtn) {
+        clearCacheBtn.onclick = () => {
+            if (confirm('Clear cache akan membersihkan data sesi dan menyegarkan semula halaman. Teruskan?')) {
+                hardRefresh();
+            }
+        };
+    }
+    
+    init();
+</script>
+</body>
+</html>
